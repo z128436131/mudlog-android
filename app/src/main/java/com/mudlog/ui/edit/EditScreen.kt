@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mudlog.AppContainer
+import com.mudlog.data.calc.Specs
 import com.mudlog.data.calc.fieldDisplayValue
 import com.mudlog.data.model.FieldDef
 import com.mudlog.data.model.FieldType
@@ -161,9 +162,18 @@ fun EditScreen(
     }
 
     if (showDatePicker) {
+        val initialUtc = localDayToUtcDay(state.testDate)
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = localDayToUtcDay(state.testDate)
+            initialSelectedDateMillis = initialUtc
         )
+        // 选中日期后自动应用并关闭对话框（无需再点“确定”）
+        LaunchedEffect(pickerState.selectedDateMillis) {
+            val selected = pickerState.selectedDateMillis
+            if (selected != null && selected != initialUtc) {
+                viewModel.onDateChange(utcDayToLocalDay(selected))
+                showDatePicker = false
+            }
+        }
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
@@ -213,39 +223,58 @@ private fun DateSelector(dateText: String, onClick: () -> Unit) {
     }
 }
 
-/** 单个录入项：CALC 只读展示，其余按类型渲染输入框 */
+/** 单个录入项：CALC 只读展示（实时计算），其余按类型渲染输入框；数字类附规范比对提示 */
 @Composable
 private fun FieldInput(
     field: FieldDef,
     values: Map<String, String>,
     onValueChange: (String) -> Unit
 ) {
-    if (field.type == FieldType.CALC) {
-        val calculated = fieldDisplayValue(field, values)
-        OutlinedTextField(
-            value = calculated.ifBlank { "—" },
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text("${field.label}（自动计算）") },
-            suffix = { UnitSuffix(field.unit) },
-            modifier = Modifier.fillMaxWidth()
-        )
-    } else {
-        OutlinedTextField(
-            value = values[field.key].orEmpty(),
-            onValueChange = onValueChange,
-            singleLine = true,
-            label = { Text(field.label) },
-            suffix = { UnitSuffix(field.unit) },
-            keyboardOptions = if (field.type == FieldType.NUMBER) {
-                KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            } else {
-                KeyboardOptions.Default
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+    Column {
+        if (field.type == FieldType.CALC) {
+            val calculated = fieldDisplayValue(field, values)
+            OutlinedTextField(
+                value = calculated.ifBlank { "—" },
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                label = { Text("${field.label}（自动计算）") },
+                suffix = { UnitSuffix(field.unit) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            SpecHint(field.key, calculated.toDoubleOrNull())
+        } else {
+            OutlinedTextField(
+                value = values[field.key].orEmpty(),
+                onValueChange = onValueChange,
+                singleLine = true,
+                label = { Text(field.label) },
+                suffix = { UnitSuffix(field.unit) },
+                keyboardOptions = if (field.type == FieldType.NUMBER) {
+                    KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                } else {
+                    KeyboardOptions.Default
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (field.type == FieldType.NUMBER) {
+                SpecHint(field.key, values[field.key]?.trim()?.toDoubleOrNull())
+            }
+        }
     }
+}
+
+/** 规范参考比对提示（仅对配置了参考范围的字段显示） */
+@Composable
+private fun SpecHint(key: String, value: Double?) {
+    val result = Specs.evaluate(key, value) ?: return
+    Text(
+        text = result.first,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (result.second) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+    )
 }
 
 /** 单位后缀（无单位时不渲染内容） */

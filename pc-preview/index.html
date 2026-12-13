@@ -2,22 +2,22 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>钻井液试验记录</title>
 <style>
 :root{--primary:#00796B;--primary-light:#48A999;--primary-dark:#004D40;--on-primary:#fff;--surface:#FAFAFA;--surface-variant:#E0F2F1;--background:#F5F5F5;--card:#fff;--text-primary:#212121;--text-secondary:#757575;--border:#E0E0E0;--error:#D32F2F;--shadow:0 2px 8px rgba(0,0,0,0.1);--shadow-lg:0 4px 16px rgba(0,0,0,0.12);--radius:12px;--radius-sm:8px;--tr:0.2s ease}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--background);color:var(--text-primary);line-height:1.6;min-height:100vh}
-.app-bar{position:fixed;top:0;left:0;right:0;height:64px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:var(--on-primary);display:flex;align-items:center;padding:0 16px;box-shadow:var(--shadow-lg);z-index:1000}
+.app-bar{position:fixed;top:0;left:0;right:0;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0 16px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:var(--on-primary);display:flex;align-items:center;box-shadow:var(--shadow-lg);z-index:1000}
 .app-bar h1{font-size:20px;font-weight:500;flex:1}
 .app-bar-actions{display:flex;gap:8px}
 .icon-btn{width:40px;height:40px;border:none;background:rgba(255,255,255,0.15);color:var(--on-primary);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--tr)}
 .icon-btn:hover{background:rgba(255,255,255,0.25)}
 .icon-btn svg{width:22px;height:22px}
-.main-content{padding-top:80px;padding-bottom:80px;max-width:960px;margin:0 auto;padding-left:16px;padding-right:16px}
+.main-content{padding-top:calc(80px + env(safe-area-inset-top));padding-bottom:calc(80px + env(safe-area-inset-bottom));max-width:960px;margin:0 auto;padding-left:16px;padding-right:16px}
 .toolbar{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;padding:12px;background:var(--surface-variant);border-radius:var(--radius)}
 .toolbar .btn{font-size:13px;padding:8px 14px}
-.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;border:none;background:var(--primary);color:var(--on-primary);font-size:28px;cursor:pointer;box-shadow:var(--shadow-lg);transition:var(--tr);z-index:100}
+.fab{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));right:24px;width:56px;height:56px;border-radius:50%;border:none;background:var(--primary);color:var(--on-primary);font-size:28px;cursor:pointer;box-shadow:var(--shadow-lg);transition:var(--tr);z-index:100}
 .fab:hover{background:var(--primary-light);transform:scale(1.05)}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;cursor:pointer;transition:var(--tr)}
 .card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
@@ -40,6 +40,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
 .form-row{display:flex;gap:12px;align-items:center}
 .form-row .form-input{flex:1}
 .unit-suffix{font-size:14px;color:var(--text-secondary);white-space:nowrap;min-width:60px;text-align:right}
+.spec-hint{font-size:12px;margin-top:4px}
+.spec-hint.ok{color:#2E7D32}
+.spec-hint.bad{color:#D32F2F}
 .btn{padding:10px 20px;border:none;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;transition:var(--tr);font-weight:500}
 .btn-primary{background:var(--primary);color:var(--on-primary)}
 .btn-primary:hover{background:var(--primary-light)}
@@ -264,6 +267,35 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
 
     // ==========================================
+    // 规范参考比对
+    // ==========================================
+    var SPECS = {
+      ratio:    { label: '参考范围 0.5~1.5', min: 0.5, max: 1.5 },
+      filtrate: { label: '参考 ≤15', min: null, max: 15 },
+      swelling: { label: '参考 ≥15（钠基）', min: 15, max: null },
+      colloid:  { label: '参考 ≥100（钠基）', min: 100, max: null },
+      av:       { label: '参考 10~40', min: 10, max: 40 },
+      pv:       { label: '参考 6~30', min: 6, max: 30 },
+      yp:       { label: '参考 5~20', min: 5, max: 20 }
+    };
+    function specResult(key, value) {
+      var s = SPECS[key];
+      if (!s || value === null || value === undefined || isNaN(value)) return null;
+      var pass = true;
+      if (s.min !== null && value < s.min) pass = false;
+      if (s.max !== null && value > s.max) pass = false;
+      var verdict = pass ? '合格' : (s.max !== null && value > s.max ? '偏高' : '偏低');
+      return { text: '规范 ' + s.label + ' · ' + verdict, pass: pass };
+    }
+    function setSpec(el, key, value) {
+      if (!el) return;
+      var r = specResult(key, value);
+      if (!r) { el.className = 'spec-hint'; el.textContent = ''; return; }
+      el.className = 'spec-hint ' + (r.pass ? 'ok' : 'bad');
+      el.textContent = r.text;
+    }
+
+    // ==========================================
     // 工具函数
     // ==========================================
     function $(sel) { return document.querySelector(sel); }
@@ -418,12 +450,14 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
           return '<div class="form-group">' +
             '<label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
             '<input type="text" class="form-input" value="'+val+'" readonly>' +
+            '<div id="spec-'+f.key+'" class="spec-hint"></div>' +
             '</div>';
         } else if (f.type === 'NUMBER') {
           var val = record && record.values && record.values[f.key] ? record.values[f.key] : '';
           return '<div class="form-group"><label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
             '<div class="form-row"><input type="number" step="any" class="form-input" data-key="'+f.key+'" value="'+val+'" placeholder="0" oninput="updateCalcDisplay()">' +
-            (f.unit ? '<span class="unit-suffix">'+f.unit+'</span>' : '') + '</div></div>';
+            (f.unit ? '<span class="unit-suffix">'+f.unit+'</span>' : '') + '</div>' +
+            '<div id="spec-'+f.key+'" class="spec-hint"></div></div>';
         } else {
           var val = record && record.values && record.values[f.key] ? record.values[f.key] : '';
           return '<div class="form-group"><label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
@@ -439,20 +473,22 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
       if (i600 && i600.value) r600 = parseFloat(i600.value);
       if (i300 && i300.value) r300 = parseFloat(i300.value);
       var d = calcEngine(r600, r300);
-      // 更新 CALC 字段的只读显示
-      $$('#editFields input[readonly]').forEach(function(inp) {
-        var key = gFields.find(function(f){ return f.type === 'CALC' && inp.previousSibling && inp.previousSibling.textContent && inp.previousSibling.textContent.indexOf(f.label) >= 0; });
-      });
-      // 更简单的方式：直接找所有 readonly 的 input，按顺序对应 CALC 字段
       var calcFields = gFields.filter(function(f){ return f.type === 'CALC' && f.visible; }).sort(function(a,b){ return a.order - b.order; });
       var roInputs = $$('#editFields input[readonly]');
       calcFields.forEach(function(f, i) {
-        if (roInputs[i]) {
-          if (f.calc === 'AV') roInputs[i].value = fmt(d.av);
-          else if (f.calc === 'PV') roInputs[i].value = fmt(d.pv);
-          else if (f.calc === 'YP') roInputs[i].value = fmt(d.yp);
-          else if (f.calc === 'RATIO') roInputs[i].value = fmt(d.ratio);
-        }
+        var v = null;
+        if (f.calc === 'AV') v = d.av;
+        else if (f.calc === 'PV') v = d.pv;
+        else if (f.calc === 'YP') v = d.yp;
+        else if (f.calc === 'RATIO') v = d.ratio;
+        if (roInputs[i]) roInputs[i].value = fmt(v);
+        setSpec(document.getElementById('spec-'+f.key), f.key, v);
+      });
+      // 数字字段的规范比对
+      gFields.filter(function(f){ return f.visible && f.type === 'NUMBER'; }).forEach(function(f){
+        var inp = $('[data-key='+f.key+']');
+        var v = (inp && inp.value !== '') ? parseFloat(inp.value) : null;
+        setSpec(document.getElementById('spec-'+f.key), f.key, v);
       });
     }
 
@@ -500,15 +536,20 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
         '<div class="detail-item full-width"><div class="detail-label">试验日期</div><div class="detail-value">'+fmtDate(rec.testDate)+'</div></div>';
       visible.forEach(function(f) {
         var val = '';
+        var numeric = null;
         if (f.type === 'CALC') {
           val = getCalcValueFromRecord(rec, f.key);
+          numeric = (val !== '' && val != null) ? parseFloat(val) : null;
         } else if (rec.values && rec.values[f.key]) {
           val = rec.values[f.key];
+          if (f.type === 'NUMBER') numeric = parseFloat(val);
         }
         var isText = f.type === 'TEXT';
+        var sr = specResult(f.key, numeric);
+        var specHtml = sr ? '<div class="spec-hint '+(sr.pass?'ok':'bad')+'">'+sr.text+'</div>' : '';
         html += '<div class="detail-item'+(isText?' full-width':'')+'">' +
           '<div class="detail-label">'+f.label+(f.unit?' ('+f.unit+')':'')+'</div>' +
-          '<div class="detail-value'+(f.type==='CALC'?' calc':'')+'">'+(val || '—')+'</div></div>';
+          '<div class="detail-value'+(f.type==='CALC'?' calc':'')+'">'+(val || '—')+'</div>' + specHtml + '</div>';
       });
       $('#detailGrid').innerHTML = html;
       showPage('detail');

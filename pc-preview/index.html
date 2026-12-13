@@ -120,7 +120,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
       <button class="back-btn" id="btnBackFromEdit">← 返回列表</button>
       <h2 class="page-title" id="editPageTitle">新增记录</h2>
       <div class="form-group"><label class="form-label">名称</label><input type="text" class="form-input" id="inputName" placeholder="留空则自动用试验日期命名"></div>
-      <div class="form-group"><label class="form-label">试验日期</label><input type="date" class="form-input" id="inputDate"></div>
+      <div class="form-group"><label class="form-label">试验日期</label><input type="date" class="form-input" id="inputDate" onchange="this.blur()"></div>
       <div id="editFields"></div>
       <div class="btn-group">
         <button class="btn btn-primary" id="btnSave">保存</button>

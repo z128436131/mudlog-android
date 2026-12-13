@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 字符串资源：应用名与少量通用文案（界面主体文案写在 Compose 中，均为中文） -->
 <resources>
-    <string name="app_name">钻井液试验记录</string>
+    <string name="app_name">试验记录本</string>
     <string name="print_job_name">钻井液试验记录</string>
     <string name="share_pdf_title">分享 PDF</string>
 </resources>

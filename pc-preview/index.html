@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>钻井液试验记录</title>
+<title>试验记录本</title>
 <style>
 :root{--primary:#00796B;--primary-light:#48A999;--primary-dark:#004D40;--on-primary:#fff;--surface:#FAFAFA;--surface-variant:#E0F2F1;--background:#F5F5F5;--card:#fff;--text-primary:#212121;--text-secondary:#757575;--border:#E0E0E0;--error:#D32F2F;--shadow:0 2px 8px rgba(0,0,0,0.1);--shadow-lg:0 4px 16px rgba(0,0,0,0.12);--radius:12px;--radius-sm:8px;--tr:0.2s ease}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -34,7 +34,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
 .modal-header{font-size:18px;font-weight:500;margin-bottom:20px;color:var(--primary-dark)}
 .form-group{margin-bottom:16px}
 .form-label{display:block;font-size:14px;color:var(--text-secondary);margin-bottom:6px;font-weight:500}
-.form-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;transition:var(--tr);background:var(--surface)}
+.form-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:16px;transition:var(--tr);background:var(--surface)}
 .form-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,121,107,0.1)}
 .form-input[readonly]{background:var(--surface-variant);color:var(--text-secondary);cursor:default}
 .form-row{display:flex;gap:12px;align-items:center}
@@ -43,10 +43,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
 .spec-hint{font-size:12px;margin-top:4px}
 .spec-hint.ok{color:#2E7D32}
 .spec-hint.bad{color:#D32F2F}
-html,body{overflow-x:hidden;max-width:100%}
+html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .form-row{min-width:0}
 .form-row .form-input{flex:1;min-width:0}
-.date-trigger{text-align:left;font-size:14px;cursor:pointer;color:var(--text-primary)}
+.date-trigger{text-align:left;font-size:16px;cursor:pointer;color:var(--text-primary)}
 .dp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .dp-title{font-weight:600;font-size:16px;color:var(--primary-dark)}
 .dp-nav{width:36px;height:36px;border:none;background:var(--surface-variant);border-radius:50%;font-size:20px;line-height:1;cursor:pointer;color:var(--primary)}
@@ -106,7 +106,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <body>
   <!-- 顶部应用栏 -->
   <div class="app-bar">
-    <h1>钻井液试验记录</h1>
+    <h1>试验记录本</h1>
     <div class="app-bar-actions">
       <button class="icon-btn" id="btnSettings" title="字段设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>

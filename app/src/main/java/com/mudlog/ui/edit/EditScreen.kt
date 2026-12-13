@@ -43,7 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mudlog.AppContainer
 import com.mudlog.data.calc.Specs
@@ -70,7 +70,7 @@ fun EditScreen(
     val viewModel: EditViewModel = viewModel(
         factory = EditViewModel.factory(container, recordId)
     )
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsState()
 
     var showDatePicker by remember { mutableStateOf(false) }
 

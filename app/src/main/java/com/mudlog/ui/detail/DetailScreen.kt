@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mudlog.AppContainer
 import com.mudlog.data.io.PrintHelper
@@ -69,9 +69,9 @@ fun DetailScreen(
     val viewModel: DetailViewModel = viewModel(
         factory = DetailViewModel.factory(container, recordId)
     )
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val printFile by viewModel.printFile.collectAsStateWithLifecycle()
-    val shareFile by viewModel.shareFile.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsState()
+    val printFile by viewModel.printFile.collectAsState()
+    val shareFile by viewModel.shareFile.collectAsState()
 
     val context = LocalContext.current
     val printHelper = remember { PrintHelper(context) }

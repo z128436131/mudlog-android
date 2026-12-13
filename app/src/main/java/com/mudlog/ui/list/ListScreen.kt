@@ -44,7 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mudlog.AppContainer
 import com.mudlog.data.io.PrintHelper
@@ -63,9 +63,9 @@ fun ListScreen(
     onOpenSettings: () -> Unit
 ) {
     val viewModel: ListViewModel = viewModel(factory = ListViewModel.factory(container))
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    val printFile by viewModel.printFile.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val printFile by viewModel.printFile.collectAsState()
 
     val context = LocalContext.current
     val printHelper = remember { PrintHelper(context) }

@@ -43,6 +43,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
 .spec-hint{font-size:12px;margin-top:4px}
 .spec-hint.ok{color:#2E7D32}
 .spec-hint.bad{color:#D32F2F}
+html,body{overflow-x:hidden;max-width:100%}
+.form-row{min-width:0}
+.form-row .form-input{flex:1;min-width:0}
+.date-trigger{text-align:left;font-size:14px;cursor:pointer;color:var(--text-primary)}
+.dp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dp-title{font-weight:600;font-size:16px;color:var(--primary-dark)}
+.dp-nav{width:36px;height:36px;border:none;background:var(--surface-variant);border-radius:50%;font-size:20px;line-height:1;cursor:pointer;color:var(--primary)}
+.dp-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dp-day{aspect-ratio:1/1;border:none;background:transparent;border-radius:50%;font-size:14px;cursor:pointer;color:var(--text-primary);display:flex;align-items:center;justify-content:center}
+.dp-day:hover{background:var(--surface-variant)}
+.dp-day.today{border:1px solid var(--primary)}
+.dp-day.selected{background:var(--primary);color:#fff}
 .btn{padding:10px 20px;border:none;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;transition:var(--tr);font-weight:500}
 .btn-primary{background:var(--primary);color:var(--on-primary)}
 .btn-primary:hover{background:var(--primary-light)}
@@ -120,7 +133,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
       <button class="back-btn" id="btnBackFromEdit">← 返回列表</button>
       <h2 class="page-title" id="editPageTitle">新增记录</h2>
       <div class="form-group"><label class="form-label">名称</label><input type="text" class="form-input" id="inputName" placeholder="留空则自动用试验日期命名"></div>
-      <div class="form-group"><label class="form-label">试验日期</label><input type="date" class="form-input" id="inputDate" onchange="this.blur()"></div>
+      <div class="form-group"><label class="form-label">试验日期</label><input type="hidden" id="inputDate"><button type="button" class="form-input date-trigger" id="dateTrigger" onclick="dpOpen()">选择日期</button></div>
       <div id="editFields"></div>
       <div class="btn-group">
         <button class="btn btn-primary" id="btnSave">保存</button>
@@ -183,6 +196,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hira
   </div>
 
   <!-- 隐藏的文件 input -->
+  <!-- 自定义中文日期选择器 -->
+  <div id="modalDate" class="modal-overlay hidden">
+    <div class="modal" style="max-width:340px">
+      <div class="dp-header">
+        <button class="dp-nav" onclick="dpPrevMonth()" aria-label="上个月">&lsaquo;</button>
+        <div id="dpTitle" class="dp-title"></div>
+        <button class="dp-nav" onclick="dpNextMonth()" aria-label="下个月">&rsaquo;</button>
+      </div>
+      <div class="dp-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+      <div id="dpGrid" class="dp-grid"></div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="dpClose()">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="fileImport" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none">
   <script>
 var _lsMem = {};
@@ -321,6 +350,45 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
 
     // ==========================================
+    // 自定义中文日期选择器
+    // ==========================================
+    var dpYear = 0, dpMonth = 0, dpSelected = '';
+    function pad2(n){ return (n < 10 ? '0' : '') + n; }
+    function dpOpen(){
+      var v = $('#inputDate').value;
+      var d = v ? new Date(v.replace(/-/g, '/')) : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      dpYear = d.getFullYear(); dpMonth = d.getMonth(); dpSelected = v || '';
+      $('#modalDate').classList.remove('hidden');
+      dpRender();
+    }
+    function dpClose(){ $('#modalDate').classList.add('hidden'); }
+    function dpPrevMonth(){ dpMonth--; if(dpMonth < 0){ dpMonth = 11; dpYear--; } dpRender(); }
+    function dpNextMonth(){ dpMonth++; if(dpMonth > 11){ dpMonth = 0; dpYear++; } dpRender(); }
+    function dpRender(){
+      $('#dpTitle').textContent = dpYear + '年' + (dpMonth + 1) + '月';
+      var first = new Date(dpYear, dpMonth, 1).getDay();
+      var days = new Date(dpYear, dpMonth + 1, 0).getDate();
+      var todayStr = fmtDate(Date.now());
+      var html = '';
+      for(var i = 0; i < first; i++){ html += '<span></span>'; }
+      for(var day = 1; day <= days; day++){
+        var ds = dpYear + '-' + pad2(dpMonth + 1) + '-' + pad2(day);
+        var cls = 'dp-day';
+        if(ds === dpSelected) cls += ' selected';
+        if(ds === todayStr) cls += ' today';
+        html += '<button type="button" class="' + cls + '" data-day="' + ds + '">' + day + '</button>';
+      }
+      $('#dpGrid').innerHTML = html;
+    }
+    function dpPick(ds){
+      dpSelected = ds;
+      $('#inputDate').value = ds;
+      $('#dateTrigger').textContent = ds;
+      dpClose();
+    }
+
+    // ==========================================
     // CSV 解析与生成
     // ==========================================
         function parseCSV(text) {
@@ -432,11 +500,14 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
         var rec = gRecords.find(function(r){ return r.id === recordId; });
         if (rec) {
           $('#inputName').value = rec.name || '';
-          $('#inputDate').value = fmtDate(rec.testDate || Date.now());
+          var dv = fmtDate(rec.testDate || Date.now());
+          $('#inputDate').value = dv;
+          $('#dateTrigger').textContent = dv;
         }
       } else {
         $('#inputName').value = '';
         $('#inputDate').value = today;
+        $('#dateTrigger').textContent = today;
       }
       renderEditFields(isEdit ? gRecords.find(function(r){ return r.id === recordId; }) : null);
       showPage('edit');
@@ -788,6 +859,9 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     // 点击弹窗背景关闭
     $('#modalConfirm').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
     $('#modalAddField').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
+    // 日期选择器：点击日期（事件委托，选中即关闭），点背景关闭
+    $('#dpGrid').onclick = function(e){ var b = e.target.closest('[data-day]'); if(b){ dpPick(b.getAttribute('data-day')); } };
+    $('#modalDate').onclick = function(e){ if(e.target===this) dpClose(); };
 
     // ==========================================
     // 初始化

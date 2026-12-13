@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mudlog.AppContainer
 import com.mudlog.data.io.PrintHelper
 import com.mudlog.ui.common.ShowToast
+import com.mudlog.data.calc.Specs
 import com.mudlog.ui.common.joinWithUnit
 
 /**
@@ -155,6 +156,19 @@ fun DetailScreen(
                                 value = joinWithUnit(item.value, item.unit),
                                 emphasize = item.isCalc
                             )
+                            val spec = Specs.evaluate(item.key, item.value.toDoubleOrNull())
+                            if (spec != null) {
+                                Text(
+                                    text = spec.first,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (spec.second) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(end = 4.dp, top = 2.dp)
+                                )
+                            }
                         }
                     }
                 }

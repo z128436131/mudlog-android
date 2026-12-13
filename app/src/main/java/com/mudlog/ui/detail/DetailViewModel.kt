@@ -25,6 +25,7 @@ import java.io.File
 
 /** 详情页字段行 */
 data class DetailItem(
+    val key: String,
     val label: String,
     val value: String,
     val unit: String,
@@ -82,6 +83,7 @@ class DetailViewModel(
         val values = recordRepo.valuesOf(entity)
         val items = visible.map { field ->
             DetailItem(
+                key = field.key,
                 label = field.label,
                 value = fieldDisplayValue(field, values),
                 unit = field.unit,

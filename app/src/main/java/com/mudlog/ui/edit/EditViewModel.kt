@@ -26,6 +26,8 @@ data class EditUiState(
     val values: Map<String, String> = emptyMap(),
     /** 仅可见字段，已按 order 排序 */
     val fields: List<FieldDef> = emptyList(),
+    /** 设置里的「规范比对」开关：关闭后录入页不显示合格/偏高/偏低提示 */
+    val specEnabled: Boolean = true,
     val saving: Boolean = false,
     val saved: Boolean = false,
     val message: String? = null
@@ -50,11 +52,17 @@ class EditViewModel(
             val fields = fieldRepo.config.first()
                 .filter { it.visible }
                 .sortedBy { it.order }
+            val specOn = fieldRepo.specEnabled.first()
 
             if (recordId > 0L) {
                 val entity = recordRepo.get(recordId)
                 _state.value = if (entity == null) {
-                    EditUiState(loading = false, fields = fields, message = "记录不存在或已被删除")
+                    EditUiState(
+                        loading = false,
+                        fields = fields,
+                        specEnabled = specOn,
+                        message = "记录不存在或已被删除"
+                    )
                 } else {
                     EditUiState(
                         loading = false,
@@ -62,11 +70,12 @@ class EditViewModel(
                         name = entity.name,
                         testDate = entity.testDate,
                         values = recordRepo.valuesOf(entity),
-                        fields = fields
+                        fields = fields,
+                        specEnabled = specOn
                     )
                 }
             } else {
-                _state.value = EditUiState(loading = false, fields = fields)
+                _state.value = EditUiState(loading = false, fields = fields, specEnabled = specOn)
             }
         }
     }

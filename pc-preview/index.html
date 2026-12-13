@@ -6,7 +6,7 @@
 <title>试验记录本</title>
 <style>
 :root{--primary:#00796B;--primary-light:#48A999;--primary-dark:#004D40;--on-primary:#fff;--surface:#FAFAFA;--surface-variant:#E0F2F1;--background:#F5F5F5;--card:#fff;--text-primary:#212121;--text-secondary:#757575;--border:#E0E0E0;--error:#D32F2F;--shadow:0 2px 8px rgba(0,0,0,0.1);--shadow-lg:0 4px 16px rgba(0,0,0,0.12);--radius:12px;--radius-sm:8px;--tr:0.2s ease}
-*{margin:0;padding:0;box-sizing:border-box}
+*{margin:0;padding:0;box-sizing:border-box;touch-action:manipulation}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--background);color:var(--text-primary);line-height:1.6;min-height:100vh}
 .app-bar{position:fixed;top:0;left:0;right:0;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0 16px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:var(--on-primary);display:flex;align-items:center;box-shadow:var(--shadow-lg);z-index:1000}
 .app-bar h1{font-size:20px;font-weight:500;flex:1}
@@ -56,6 +56,9 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
 .dp-day:hover{background:var(--surface-variant)}
 .dp-day.today{border:1px solid var(--primary)}
 .dp-day.selected{background:var(--primary);color:#fff}
+.receipt{width:170px;margin:0 auto;background:#fff;color:#000;font-family:Consolas,Menlo,monospace;font-size:12px;padding:8px;box-sizing:border-box}
+.receipt .c{text-align:center}.receipt .bold{font-weight:bold}.receipt .hr{border-top:1px dashed #000;margin:4px 0}.receipt .row{display:flex;justify-content:space-between;gap:4px}
+.spec-toggle{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface-variant);border-radius:var(--radius);margin-bottom:16px}
 .btn{padding:10px 20px;border:none;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;transition:var(--tr);font-weight:500}
 .btn-primary{background:var(--primary);color:var(--on-primary)}
 .btn-primary:hover{background:var(--primary-light)}
@@ -123,7 +126,9 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
       <div class="toolbar">
         <button class="btn btn-secondary" id="btnImport">导入 CSV</button>
         <button class="btn btn-secondary" id="btnExport">导出 CSV</button>
-        <button class="btn btn-secondary" id="btnPrintAll">打印全部</button>
+        <button class="btn btn-secondary" id="btnPrintA4All">A4 打印</button>
+        <button class="btn btn-secondary" id="btnPrintThermalAll">小票打印</button>
+        <button class="btn btn-secondary" id="btnCopyAll">复制全部</button>
       </div>
       <div id="recordList"></div>
     </div>
@@ -148,7 +153,9 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
       <div class="detail-grid" id="detailGrid"></div>
       <div class="detail-actions">
         <button class="btn btn-primary" id="btnEditRecord">编辑</button>
-        <button class="btn btn-secondary" id="btnPrintOne">打印本条</button>
+        <button class="btn btn-secondary" id="btnPrintA4One">A4 打印</button>
+        <button class="btn btn-secondary" id="btnPrintThermalOne">小票打印</button>
+        <button class="btn btn-secondary" id="btnCopyOne">一键复制</button>
         <button class="btn btn-danger" id="btnDeleteRecord">删除</button>
       </div>
     </div>
@@ -158,6 +165,13 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
       <button class="back-btn" id="btnBackFromSettings">← 返回列表</button>
       <h2 class="page-title">字段设置</h2>
       <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">不需要记录的字段可关闭显示或移到末尾。自定义字段可新增或删除。</p>
+      <div class="spec-toggle">
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">规范比对（合格 / 偏高 / 偏低）</div>
+          <div class="settings-info">关闭后只显示数值，不做合规判断</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="chkSpecEnabled"><span class="toggle-slider"></span></label>
+      </div>
       <ul class="settings-list" id="settingsList"></ul>
       <div style="margin-top:16px"><button class="btn btn-primary" id="btnAddCustomField">+ 新增自定义字段</button></div>
     </div>
@@ -212,6 +226,20 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
     </div>
   </div>
 
+  <!-- 小票预览（48mm 热敏样式） -->
+  <div id="modalReceipt" class="modal-overlay hidden">
+    <div class="modal" style="max-width:360px">
+      <div class="modal-header">小票预览（48mm）</div>
+      <div style="display:flex;justify-content:center;background:#e8e8e8;padding:10px;border-radius:8px;max-height:60vh;overflow:auto">
+        <div id="receiptBody"></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="doPrintReceipt()">打印</button>
+        <button class="btn btn-secondary" onclick="closeReceipt()">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="fileImport" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none">
   <script>
 var _lsMem = {};
@@ -222,20 +250,27 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     // ==========================================
     var LS_RECORDS = 'mudlog_records';
     var LS_FIELDS = 'mudlog_fields';
+    var LS_SPEC = 'mudlog_spec_enabled';
+    var gSpecEnabled = true;
 
     // 内置字段（严格按 SPEC §4.3）
     var DEFAULT_FIELDS = [
-      {key:'reading600',label:'600转速粘度',type:'NUMBER',unit:'格度',calc:'',visible:true,isBuiltin:true,order:10},
-      {key:'reading300',label:'300转速粘度',type:'NUMBER',unit:'格度',calc:'',visible:true,isBuiltin:true,order:20},
-      {key:'ratio',label:'动塑比',type:'CALC',unit:'',calc:'RATIO',visible:true,isBuiltin:true,order:30},
+      {key:'reading600',label:'黏度(600 r/min)',type:'NUMBER',unit:'mPa·s',calc:'',visible:true,isBuiltin:true,order:10},
+      {key:'reading300',label:'黏度(300 r/min)',type:'NUMBER',unit:'mPa·s',calc:'',visible:true,isBuiltin:true,order:20},
+      {key:'ratio',label:'动塑比',type:'CALC',unit:'Pa/mPa·s',calc:'RATIO',visible:true,isBuiltin:true,order:30},
       {key:'av',label:'表观粘度',type:'CALC',unit:'mPa·s',calc:'AV',visible:false,isBuiltin:true,order:40},
       {key:'pv',label:'塑性粘度',type:'CALC',unit:'mPa·s',calc:'PV',visible:false,isBuiltin:true,order:50},
       {key:'yp',label:'动切力',type:'CALC',unit:'lbf/100ft²',calc:'YP',visible:false,isBuiltin:true,order:60},
-      {key:'filtrate',label:'滤失率',type:'NUMBER',unit:'mL/30min',calc:'',visible:true,isBuiltin:true,order:70},
+      {key:'filtrate',label:'滤失率',type:'NUMBER',unit:'ml',calc:'',visible:true,isBuiltin:true,order:70},
       {key:'swelling',label:'膨胀容',type:'NUMBER',unit:'mL/g',calc:'',visible:true,isBuiltin:true,order:80},
       {key:'colloid',label:'胶质价',type:'NUMBER',unit:'mL/15g',calc:'',visible:true,isBuiltin:true,order:90},
       {key:'material',label:'原料',type:'TEXT',unit:'',calc:'',visible:true,isBuiltin:true,order:100},
       {key:'remark',label:'备注',type:'TEXT',unit:'',calc:'',visible:true,isBuiltin:true,order:110},
+      {key:'absorb',label:'吸蓝量',type:'NUMBER',unit:'g/100g',calc:'',visible:false,isBuiltin:true,order:120},
+      {key:'moisture',label:'水分',type:'NUMBER',unit:'%',calc:'',visible:false,isBuiltin:true,order:130},
+      {key:'ph',label:'pH',type:'NUMBER',unit:'',calc:'',visible:false,isBuiltin:true,order:140},
+      {key:'residue',label:'粒度(筛余,75μm)',type:'NUMBER',unit:'%',calc:'',visible:false,isBuiltin:true,order:150},
+      {key:'sand',label:'含砂量',type:'NUMBER',unit:'%',calc:'',visible:false,isBuiltin:true,order:160},
     ];
 
     // ==========================================
@@ -257,7 +292,8 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
         av = r600 / 2;
         pv = r600 - r300;
         yp = 2 * r300 - r600;
-        if (pv !== 0) ratio = yp / pv;
+        // 规范口径：动切力(Pa)=0.511×(2θ300−θ600)，动塑比=YP(Pa)/PV(mPa·s)
+        if (pv !== 0) ratio = 0.511 * yp / pv;
       }
       return {av:av, pv:pv, yp:yp, ratio:ratio};
     }
@@ -299,7 +335,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     // 规范参考比对
     // ==========================================
     var SPECS = {
-      ratio:    { label: '参考范围 0.5~1.5', min: 0.5, max: 1.5 },
+      ratio:    { label: '参考 0.26~0.51', min: 0.26, max: 0.51 },
       filtrate: { label: '参考 ≤15', min: null, max: 15 },
       swelling: { label: '参考 ≥15（钠基）', min: 15, max: null },
       colloid:  { label: '参考 ≥100（钠基）', min: 100, max: null },
@@ -318,6 +354,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
     function setSpec(el, key, value) {
       if (!el) return;
+      if (!gSpecEnabled) { el.className = 'spec-hint'; el.textContent = ''; return; }
       var r = specResult(key, value);
       if (!r) { el.className = 'spec-hint'; el.textContent = ''; return; }
       el.className = 'spec-hint ' + (r.pass ? 'ok' : 'bad');
@@ -440,9 +477,38 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     function saveRecords(records) {
       lsSet(LS_RECORDS, JSON.stringify(records));
     }
+    function builtinDefaultsMap(){
+      var m = {};
+      DEFAULT_FIELDS.forEach(function(f){ m[f.key] = f; });
+      return m;
+    }
+    // 合并：内置字段的名称/单位/类型/计算以代码为准（旧数据自动升级名称与单位），
+    // 保留用户的显示与否与顺序；自定义字段原样保留。
+    function mergeFields(stored){
+      var dm = builtinDefaultsMap();
+      var byKey = {};
+      stored.forEach(function(f){ byKey[f.key] = f; });
+      var out = [];
+      DEFAULT_FIELDS.forEach(function(def){
+        var old = byKey[def.key];
+        out.push({
+          key: def.key, label: def.label, type: def.type, unit: def.unit, calc: def.calc,
+          isBuiltin: true,
+          visible: (old && old.visible !== undefined) ? old.visible : def.visible,
+          order: (old && old.order !== undefined) ? old.order : def.order
+        });
+      });
+      stored.forEach(function(f){ if (!dm[f.key]) out.push(f); });
+      out.sort(function(a,b){ return a.order - b.order; });
+      return out;
+    }
     function loadFields() {
       var s = lsGet(LS_FIELDS);
-      if (s) return JSON.parse(s);
+      if (s) {
+        var merged = mergeFields(JSON.parse(s));
+        saveFields(merged);
+        return merged;
+      }
       saveFields(DEFAULT_FIELDS);
       return DEFAULT_FIELDS;
     }
@@ -616,7 +682,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
           if (f.type === 'NUMBER') numeric = parseFloat(val);
         }
         var isText = f.type === 'TEXT';
-        var sr = specResult(f.key, numeric);
+        var sr = gSpecEnabled ? specResult(f.key, numeric) : null;
         var specHtml = sr ? '<div class="spec-hint '+(sr.pass?'ok':'bad')+'">'+sr.text+'</div>' : '';
         html += '<div class="detail-item'+(isText?' full-width':'')+'">' +
           '<div class="detail-label">'+f.label+(f.unit?' ('+f.unit+')':'')+'</div>' +
@@ -664,6 +730,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
           delBtn +
           '</li>';
       }).join('');
+      $('#chkSpecEnabled').checked = gSpecEnabled;
       showPage('settings');
     }
     function toggleVisible(key, visible) {
@@ -831,6 +898,109 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
 
     // ==========================================
+    // 打印（A4 与 热敏小票）与 一键复制
+    // ==========================================
+    function visibleFields(){
+      return gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+    }
+    function recordFieldPairs(rec){
+      var out = [];
+      visibleFields().forEach(function(f){
+        var val = (f.type === 'CALC') ? getCalcValueFromRecord(rec, f.key) : ((rec.values && rec.values[f.key]) || '');
+        if (val === '' || val == null) return;
+        out.push([f.label, val + (f.unit ? ' ' + f.unit : '')]);
+      });
+      return out;
+    }
+    function openPrintWindow(html){
+      var win = window.open('', '_blank');
+      if (!win) { toast('请允许弹出窗口后再打印'); return; }
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      try { win.focus(); } catch(e) {}
+      setTimeout(function(){ try { win.print(); } catch(e) {} }, 350);
+    }
+    // —— 热敏小票（POS / 过泵单样式，48mm，适配 MPT-II 类蓝牙热敏机）——
+    var gReceiptRecs = [];
+    function receiptRowsHtml(recs){
+      var rows = '';
+      recs.forEach(function(rec){
+        rows += '<div class="hr"></div>';
+        rows += '<div class="row"><span>记录</span><span>' + escHtml(rec.name || '') + '</span></div>';
+        rows += '<div class="row"><span>日期</span><span>' + fmtDate(rec.testDate || Date.now()) + '</span></div>';
+        recordFieldPairs(rec).forEach(function(p){
+          rows += '<div class="row"><span>' + escHtml(p[0]) + '</span><span>' + escHtml(p[1]) + '</span></div>';
+        });
+      });
+      return rows;
+    }
+    function buildThermalHtml(recs){
+      var style = '@media print{@page{size:48mm auto;margin:0}}'
+        + 'body{width:46mm;margin:0 auto;font-family:Consolas,Menlo,monospace;font-size:12px;color:#000;padding:2mm}'
+        + '.c{text-align:center}.bold{font-weight:bold}.hr{border-top:1px dashed #000;margin:4px 0}'
+        + '.row{display:flex;justify-content:space-between;gap:4px}';
+      return '<html><head><meta charset="UTF-8"><title>试验记录本</title><style>' + style + '</style></head><body>'
+        + '<div class="c bold" style="font-size:14px">试验记录本</div>'
+        + receiptRowsHtml(recs)
+        + '<div class="hr"></div><div class="c">打印时间：' + fmtDate(Date.now()) + '</div>'
+        + '</body></html>';
+    }
+    function showReceipt(recs){
+      gReceiptRecs = recs;
+      $('#receiptBody').innerHTML = '<div class="receipt"><div class="c bold" style="font-size:14px">试验记录本</div>'
+        + receiptRowsHtml(recs)
+        + '<div class="hr"></div><div class="c">打印时间：' + fmtDate(Date.now()) + '</div></div>';
+      $('#modalReceipt').classList.remove('hidden');
+    }
+    function closeReceipt(){ $('#modalReceipt').classList.add('hidden'); }
+    function doPrintReceipt(){ openPrintWindow(buildThermalHtml(gReceiptRecs)); }
+    function printThermalAll(){
+      if (gRecords.length === 0) { toast('没有可打印的记录'); return; }
+      var sorted = gRecords.slice().sort(function(a,b){ return (b.testDate || 0) - (a.testDate || 0); });
+      showReceipt(sorted);
+    }
+    function printThermalOne(){
+      var rec = gRecords.find(function(r){ return r.id === gDetailId; });
+      if (!rec) return;
+      showReceipt([rec]);
+    }
+    // —— 一键复制（纯文本，直接粘贴发送给别人）——
+    function recordToText(rec){
+      var lines = [];
+      lines.push('记录：' + (rec.name || ''));
+      lines.push('日期：' + fmtDate(rec.testDate || Date.now()));
+      recordFieldPairs(rec).forEach(function(p){ lines.push(p[0] + '：' + p[1]); });
+      return lines.join('\n');
+    }
+    function copyText(text){
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function(){ toast('已复制，可直接粘贴发送'); }, function(){ fallbackCopy(text); });
+      } else { fallbackCopy(text); }
+    }
+    function fallbackCopy(text){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e) {}
+      document.body.removeChild(ta);
+      toast(ok ? '已复制，可直接粘贴发送' : '复制失败，请长按选择');
+    }
+    function copyOneRecord(){
+      var rec = gRecords.find(function(r){ return r.id === gDetailId; });
+      if (!rec) return;
+      copyText('试验记录本\n────────────────\n' + recordToText(rec));
+    }
+    function copyAllRecords(){
+      if (gRecords.length === 0) { toast('没有记录'); return; }
+      var sorted = gRecords.slice().sort(function(a,b){ return (b.testDate || 0) - (a.testDate || 0); });
+      var parts = ['试验记录本'];
+      sorted.forEach(function(rec){ parts.push('────────────────'); parts.push(recordToText(rec)); });
+      copyText(parts.join('\n'));
+    }
+
+    // ==========================================
     // 事件绑定
     // ==========================================
     $('#btnAdd').onclick = function(){ renderEditPage(null); };
@@ -840,11 +1010,14 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     $('#btnSave').onclick = saveRecord;
     $('#btnBackFromDetail').onclick = function(){ renderList(); showPage('list'); };
     $('#btnEditRecord').onclick = function(){ renderEditPage(gDetailId); };
-    $('#btnPrintOne').onclick = printOne;
+    $('#btnPrintA4One').onclick = printOne;
+    $('#btnPrintThermalOne').onclick = printThermalOne;
+    $('#btnCopyOne').onclick = copyOneRecord;
     $('#btnDeleteRecord').onclick = function(){ confirmDelete(gDetailId); };
     $('#btnConfirmDelete').onclick = doDelete;
     $('#btnCancelDelete').onclick = function(){ $('#modalConfirm').classList.add('hidden'); gDeleteId = null; };
     $('#btnBackFromSettings').onclick = function(){ renderList(); showPage('list'); };
+    $('#chkSpecEnabled').onchange = function(){ gSpecEnabled = this.checked; lsSet(LS_SPEC, this.checked ? '1' : '0'); };
     $('#btnAddCustomField').onclick = function(){
       $('#inputFieldName').value = '';
       $('#inputFieldUnit').value = '';
@@ -855,13 +1028,16 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     $('#btnImport').onclick = function(){ $('#fileImport').click(); };
     $('#fileImport').onchange = function(e){ if(e.target.files[0]){ handleImport(e.target.files[0]); e.target.value=''; } };
     $('#btnExport').onclick = handleExport;
-    $('#btnPrintAll').onclick = printAll;
+    $('#btnPrintA4All').onclick = printAll;
+    $('#btnPrintThermalAll').onclick = printThermalAll;
+    $('#btnCopyAll').onclick = copyAllRecords;
     // 点击弹窗背景关闭
     $('#modalConfirm').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
     $('#modalAddField').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
     // 日期选择器：点击日期（事件委托，选中即关闭），点背景关闭
     $('#dpGrid').onclick = function(e){ var b = e.target.closest('[data-day]'); if(b){ dpPick(b.getAttribute('data-day')); } };
     $('#modalDate').onclick = function(e){ if(e.target===this) dpClose(); };
+    $('#modalReceipt').onclick = function(e){ if(e.target===this) closeReceipt(); };
 
     // ==========================================
     // 初始化
@@ -869,6 +1045,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     function init() {
       gFields = loadFields();
       gRecords = loadRecords();
+      gSpecEnabled = (lsGet(LS_SPEC) !== '0');
       renderList();
       showPage('list');
     }

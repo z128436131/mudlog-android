@@ -1,5 +1,8 @@
 package com.mudlog.ui.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,18 +159,20 @@ fun DetailScreen(
                                 value = joinWithUnit(item.value, item.unit),
                                 emphasize = item.isCalc
                             )
-                            val spec = Specs.evaluate(item.key, item.value.toDoubleOrNull())
-                            if (spec != null) {
-                                Text(
-                                    text = spec.first,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (spec.second) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(end = 4.dp, top = 2.dp)
-                                )
+                            if (state.specEnabled) {
+                                val spec = Specs.evaluate(item.key, item.value.toDoubleOrNull())
+                                if (spec != null) {
+                                    Text(
+                                        text = spec.first,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (spec.second) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.error,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(end = 4.dp, top = 2.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -207,6 +212,25 @@ fun DetailScreen(
                         modifier = Modifier.weight(1f)
                     ) { Text("删除") }
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        val text = buildString {
+                            appendLine("试验记录本")
+                            appendLine("记录：${state.name}")
+                            appendLine("日期：${state.dateText}")
+                            state.items.forEach { item ->
+                                appendLine("${item.label}：${joinWithUnit(item.value, item.unit)}")
+                            }
+                        }
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("试验记录", text))
+                        Toast.makeText(context, "已复制，可直接粘贴发送", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("一键复制") }
 
                 Spacer(Modifier.height(24.dp))
             }

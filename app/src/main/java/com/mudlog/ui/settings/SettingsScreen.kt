@@ -92,6 +92,32 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "规范比对（合格 / 偏高 / 偏低）",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "关闭后只显示数值",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = state.specEnabled,
+                        onCheckedChange = { viewModel.setSpecEnabled(it) }
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            }
+
+            item {
                 Text(
                     text = "不需要记录的字段可以关闭「显示」或移到末尾；顺序即录入页与导出列的顺序。",
                     style = MaterialTheme.typography.bodySmall,

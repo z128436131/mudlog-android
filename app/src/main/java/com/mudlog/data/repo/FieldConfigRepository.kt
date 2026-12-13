@@ -1,6 +1,7 @@
 package com.mudlog.data.repo
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -33,6 +34,7 @@ class FieldConfigRepository(context: Context) {
     private val gson = Gson()
     private val listType = object : TypeToken<List<FieldDef>>() {}.type
     private val key = stringPreferencesKey("field_config_json")
+    private val keySpec = booleanPreferencesKey("spec_enabled")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** 字段配置流：无数据时直接给默认值，避免首帧空白 */
@@ -48,6 +50,17 @@ class FieldConfigRepository(context: Context) {
     init {
         // 首次启动把默认配置真正落盘（之后所有修改都基于存储内容）
         scope.launch { ensureSeeded() }
+    }
+
+    /** 规范比对开关：默认开启（关闭后录入页/详情页只显示数值） */
+    val specEnabled: Flow<Boolean> = appContext.fieldConfigStore.data.map { prefs ->
+        prefs[keySpec] ?: true
+    }
+
+    suspend fun setSpecEnabled(enabled: Boolean) {
+        appContext.fieldConfigStore.edit { mutable ->
+            mutable[keySpec] = enabled
+        }
     }
 
     private suspend fun ensureSeeded() {

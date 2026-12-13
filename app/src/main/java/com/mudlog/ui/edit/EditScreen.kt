@@ -140,6 +140,7 @@ fun EditScreen(
                         FieldInput(
                             field = field,
                             values = state.values,
+                            showSpec = state.specEnabled,
                             onValueChange = { newValue -> viewModel.onValueChange(field, newValue) }
                         )
                         Spacer(Modifier.height(12.dp))
@@ -228,6 +229,7 @@ private fun DateSelector(dateText: String, onClick: () -> Unit) {
 private fun FieldInput(
     field: FieldDef,
     values: Map<String, String>,
+    showSpec: Boolean,
     onValueChange: (String) -> Unit
 ) {
     Column {
@@ -242,7 +244,7 @@ private fun FieldInput(
                 suffix = { UnitSuffix(field.unit) },
                 modifier = Modifier.fillMaxWidth()
             )
-            SpecHint(field.key, calculated.toDoubleOrNull())
+            if (showSpec) SpecHint(field.key, calculated.toDoubleOrNull())
         } else {
             OutlinedTextField(
                 value = values[field.key].orEmpty(),
@@ -257,7 +259,7 @@ private fun FieldInput(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
-            if (field.type == FieldType.NUMBER) {
+            if (showSpec && field.type == FieldType.NUMBER) {
                 SpecHint(field.key, values[field.key]?.trim()?.toDoubleOrNull())
             }
         }

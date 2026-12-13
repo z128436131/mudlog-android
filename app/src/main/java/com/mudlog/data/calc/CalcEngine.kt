@@ -12,7 +12,7 @@ import java.math.RoundingMode
  * AV（表观粘度） = θ600 / 2
  * PV（塑性粘度） = θ600 − θ300
  * YP（动切力）   = 2·θ300 − θ600
- * RATIO（动塑比）= YP / PV（PV≠0）
+ * RATIO（动塑比）= 0.511 × YP / PV（PV≠0，规范口径 B，单位 Pa/mPa·s）
  */
 object CalcEngine {
 
@@ -23,7 +23,8 @@ object CalcEngine {
         val av = r600 / 2.0
         val pv = r600 - r300
         val yp = 2.0 * r300 - r600
-        val ratio = if (pv != 0.0) yp / pv else null
+        // 规范口径 B：动塑比 = 0.511 × YP(lbf/100ft²) / PV(mPa·s)，量纲 Pa/mPa·s
+        val ratio = if (pv != 0.0) 0.511 * yp / pv else null
         return Derived(av, pv, yp, ratio)
     }
 

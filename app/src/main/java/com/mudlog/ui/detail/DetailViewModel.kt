@@ -39,6 +39,8 @@ data class DetailUiState(
     val name: String = "",
     val dateText: String = "",
     val items: List<DetailItem> = emptyList(),
+    /** 设置里的「规范比对」开关：关闭后详情页不显示合格/偏高/偏低 */
+    val specEnabled: Boolean = true,
     val deleted: Boolean = false,
     val message: String? = null
 )
@@ -73,6 +75,7 @@ class DetailViewModel(
         val visible = fieldRepo.config.first()
             .filter { it.visible }
             .sortedBy { it.order }
+        val specOn = fieldRepo.specEnabled.first()
 
         val entity = recordRepo.get(recordId)
         if (entity == null) {
@@ -97,7 +100,8 @@ class DetailViewModel(
             recordId = entity.id,
             name = entity.name,
             dateText = entity.testDate.toDateText(),
-            items = items
+            items = items,
+            specEnabled = specOn
         )
     }
 

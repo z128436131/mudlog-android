@@ -9,7 +9,7 @@ data class SpecRange(val label: String, val min: Double?, val max: Double?)
 object Specs {
 
     fun rangeOf(key: String): SpecRange? = when (key) {
-        "ratio"    -> SpecRange("参考 0.5~1.5", 0.5, 1.5)
+        "ratio"    -> SpecRange("参考 0.26~0.51", 0.26, 0.51)
         "filtrate" -> SpecRange("参考 ≤15 mL/30min", null, 15.0)
         "swelling" -> SpecRange("参考 ≥15（钠基）", 15.0, null)
         "colloid"  -> SpecRange("参考 ≥100（钠基）", 100.0, null)

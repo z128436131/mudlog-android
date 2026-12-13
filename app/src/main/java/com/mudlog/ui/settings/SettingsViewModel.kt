@@ -13,14 +13,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val loading: Boolean = true,
-    val fields: List<FieldDef> = emptyList()
+    val fields: List<FieldDef> = emptyList(),
+    /** 规范比对开关：关闭后录入页/详情页只显示数值 */
+    val specEnabled: Boolean = true
 )
 
 /** 字段管理 ViewModel：所有修改立即写回 DataStore */
@@ -28,19 +30,37 @@ class SettingsViewModel(
     private val fieldRepo: FieldConfigRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<SettingsUiState> = fieldRepo.config
-        .map { list -> SettingsUiState(loading = false, fields = list.sortedBy { it.order }) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SettingsUiState()
+    val uiState: StateFlow<SettingsUiState> = combine(
+        fieldRepo.config,
+        fieldRepo.specEnabled
+    ) { list, specOn ->
+        SettingsUiState(
+            loading = false,
+            fields = list.sortedBy { it.order },
+            specEnabled = specOn
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SettingsUiState()
+    )
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
     fun clearMessage() {
         _message.value = null
+    }
+
+    /** 切换「规范比对」开关（立即持久化） */
+    fun setSpecEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                fieldRepo.setSpecEnabled(enabled)
+            } catch (e: Exception) {
+                _message.value = "保存失败：${e.message}"
+            }
+        }
     }
 
     fun moveUp(key: String) = mutate { fieldRepo.move(it, key, -1) }

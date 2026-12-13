@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider 路径配置：PDF 生成在 cacheDir，分享时通过 content:// 暴露 -->
+<paths>
+    <cache-path
+        name="mudlog_cache"
+        path="." />
+</paths>

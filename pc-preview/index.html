@@ -1,0 +1,763 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>钻井液试验记录</title>
+<style>
+:root{--primary:#00796B;--primary-light:#48A999;--primary-dark:#004D40;--on-primary:#fff;--surface:#FAFAFA;--surface-variant:#E0F2F1;--background:#F5F5F5;--card:#fff;--text-primary:#212121;--text-secondary:#757575;--border:#E0E0E0;--error:#D32F2F;--shadow:0 2px 8px rgba(0,0,0,0.1);--shadow-lg:0 4px 16px rgba(0,0,0,0.12);--radius:12px;--radius-sm:8px;--tr:0.2s ease}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--background);color:var(--text-primary);line-height:1.6;min-height:100vh}
+.app-bar{position:fixed;top:0;left:0;right:0;height:64px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:var(--on-primary);display:flex;align-items:center;padding:0 16px;box-shadow:var(--shadow-lg);z-index:1000}
+.app-bar h1{font-size:20px;font-weight:500;flex:1}
+.app-bar-actions{display:flex;gap:8px}
+.icon-btn{width:40px;height:40px;border:none;background:rgba(255,255,255,0.15);color:var(--on-primary);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--tr)}
+.icon-btn:hover{background:rgba(255,255,255,0.25)}
+.icon-btn svg{width:22px;height:22px}
+.main-content{padding-top:80px;padding-bottom:80px;max-width:960px;margin:0 auto;padding-left:16px;padding-right:16px}
+.toolbar{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;padding:12px;background:var(--surface-variant);border-radius:var(--radius)}
+.toolbar .btn{font-size:13px;padding:8px 14px}
+.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;border:none;background:var(--primary);color:var(--on-primary);font-size:28px;cursor:pointer;box-shadow:var(--shadow-lg);transition:var(--tr);z-index:100}
+.fab:hover{background:var(--primary-light);transform:scale(1.05)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;cursor:pointer;transition:var(--tr)}
+.card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start}
+.card-title{font-size:16px;font-weight:500}
+.card-date{font-size:14px;color:var(--text-secondary);margin-top:4px}
+.card-ratio{font-size:14px;color:var(--primary);font-weight:500;margin-top:8px}
+.card-actions{display:flex;gap:8px}
+.card-delete{width:32px;height:32px;border:none;background:none;color:var(--error);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.card-delete:hover{background:rgba(211,47,47,0.1)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-secondary)}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:2000;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:24px;width:90%;max-width:500px;max-height:90vh;overflow-y:auto}
+.modal-header{font-size:18px;font-weight:500;margin-bottom:20px;color:var(--primary-dark)}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:14px;color:var(--text-secondary);margin-bottom:6px;font-weight:500}
+.form-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;transition:var(--tr);background:var(--surface)}
+.form-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,121,107,0.1)}
+.form-input[readonly]{background:var(--surface-variant);color:var(--text-secondary);cursor:default}
+.form-row{display:flex;gap:12px;align-items:center}
+.form-row .form-input{flex:1}
+.unit-suffix{font-size:14px;color:var(--text-secondary);white-space:nowrap;min-width:60px;text-align:right}
+.btn{padding:10px 20px;border:none;border-radius:var(--radius-sm);font-size:14px;cursor:pointer;transition:var(--tr);font-weight:500}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-secondary{background:var(--surface-variant);color:var(--primary)}
+.btn-secondary:hover{background:#B2DFDB}
+.btn-danger{background:var(--error);color:#fff}
+.btn-danger:hover{background:#C62828}
+.btn-group{display:flex;gap:12px;margin-top:20px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.detail-item{background:var(--surface);border-radius:var(--radius-sm);padding:12px}
+.detail-label{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.detail-value{font-size:16px;font-weight:500}
+.detail-value.calc{color:var(--primary)}
+.detail-item.full-width{grid-column:1/-1}
+.settings-list{list-style:none}
+.settings-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--border)}
+.settings-item:last-child{border-bottom:none}
+.settings-name{flex:1;font-size:14px}
+.settings-name .builtin{color:var(--text-secondary);font-size:12px}
+.settings-info{font-size:12px;color:var(--text-secondary)}
+.toggle-switch{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:24px;transition:var(--tr)}
+.toggle-slider:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background:white;border-radius:50%;transition:var(--tr)}
+.toggle-switch input:checked+.toggle-slider{background:var(--primary)}
+.toggle-switch input:checked+.toggle-slider:before{transform:translateX(20px)}
+.arrow-btn{width:32px;height:32px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:var(--tr);flex-shrink:0}
+.arrow-btn:hover{background:var(--surface-variant);color:var(--primary)}
+.arrow-btn:disabled{opacity:0.3;cursor:not-allowed}
+.field-delete{width:32px;height:32px;border:none;background:none;color:var(--error);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.field-delete:hover{background:rgba(211,47,47,0.1)}
+.detail-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--primary-dark);color:white;padding:12px 24px;border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:3000;animation:slideUp 0.3s ease}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+.hidden{display:none!important}
+.page-title{font-size:20px;font-weight:500;color:var(--primary-dark)}
+.back-btn{display:flex;align-items:center;gap:8px;border:none;background:none;color:var(--primary);cursor:pointer;font-size:14px;padding:8px 0;margin-bottom:16px}
+.back-btn:hover{color:var(--primary-dark)}
+.print-only{display:none}
+.print-header{display:none;text-align:center;margin-bottom:20px}
+.print-header h2{font-size:18px;margin-bottom:8px}
+.print-header p{font-size:12px;color:#666}
+.confirm-text{margin-bottom:16px;font-size:14px}
+@media(max-width:600px){.detail-grid{grid-template-columns:1fr}.detail-actions{grid-template-columns:1fr}}
+@media print{.app-bar,.fab,.icon-btn,.card-actions,.btn-group,.toast,.modal-overlay,.back-btn,.detail-actions,.toolbar,.print-only{display:none!important}.print-header{display:block}.main-content{padding-top:20px;padding-bottom:20px;max-width:100%}.card{box-shadow:none;border:1px solid #ddd;page-break-inside:avoid}.detail-item{border:1px solid #ddd}body{background:white}}
+</style>
+</head>
+<body>
+  <!-- 顶部应用栏 -->
+  <div class="app-bar">
+    <h1>钻井液试验记录</h1>
+    <div class="app-bar-actions">
+      <button class="icon-btn" id="btnSettings" title="字段设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <div class="main-content">
+    <div class="print-header"><h2>钻井液试验记录</h2><p id="printTime"></p></div>
+
+    <!-- 列表页 -->
+    <div id="pageList">
+      <div class="toolbar">
+        <button class="btn btn-secondary" id="btnImport">导入 CSV</button>
+        <button class="btn btn-secondary" id="btnExport">导出 CSV</button>
+        <button class="btn btn-secondary" id="btnPrintAll">打印全部</button>
+      </div>
+      <div id="recordList"></div>
+    </div>
+
+    <!-- 编辑页 -->
+    <div id="pageEdit" class="hidden">
+      <button class="back-btn" id="btnBackFromEdit">← 返回列表</button>
+      <h2 class="page-title" id="editPageTitle">新增记录</h2>
+      <div class="form-group"><label class="form-label">名称</label><input type="text" class="form-input" id="inputName" placeholder="留空则自动用试验日期命名"></div>
+      <div class="form-group"><label class="form-label">试验日期</label><input type="date" class="form-input" id="inputDate"></div>
+      <div id="editFields"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnSave">保存</button>
+        <button class="btn btn-secondary" id="btnCancelEdit">取消</button>
+      </div>
+    </div>
+
+    <!-- 详情页 -->
+    <div id="pageDetail" class="hidden">
+      <button class="back-btn" id="btnBackFromDetail">← 返回列表</button>
+      <h2 class="page-title" id="detailPageTitle">记录详情</h2>
+      <div class="detail-grid" id="detailGrid"></div>
+      <div class="detail-actions">
+        <button class="btn btn-primary" id="btnEditRecord">编辑</button>
+        <button class="btn btn-secondary" id="btnPrintOne">打印本条</button>
+        <button class="btn btn-danger" id="btnDeleteRecord">删除</button>
+      </div>
+    </div>
+
+    <!-- 字段设置页 -->
+    <div id="pageSettings" class="hidden">
+      <button class="back-btn" id="btnBackFromSettings">← 返回列表</button>
+      <h2 class="page-title">字段设置</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">不需要记录的字段可关闭显示或移到末尾。自定义字段可新增或删除。</p>
+      <ul class="settings-list" id="settingsList"></ul>
+      <div style="margin-top:16px"><button class="btn btn-primary" id="btnAddCustomField">+ 新增自定义字段</button></div>
+    </div>
+  </div>
+
+  <!-- 右下角新增按钮 -->
+  <button class="fab" id="btnAdd">+</button>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 确认删除弹窗 -->
+  <div id="modalConfirm" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">确认删除</div>
+      <div class="confirm-text">确定要删除这条记录吗？此操作不可撤销。</div>
+      <div class="btn-group">
+        <button class="btn btn-danger" id="btnConfirmDelete">删除</button>
+        <button class="btn btn-secondary" id="btnCancelDelete">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增自定义字段弹窗 -->
+  <div id="modalAddField" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">新增自定义字段</div>
+      <div class="form-group"><label class="form-label">字段名称</label><input type="text" class="form-input" id="inputFieldName" placeholder="如：密度"></div>
+      <div class="form-group"><label class="form-label">字段类型</label><select class="form-input" id="selectFieldType"><option value="NUMBER">数字</option><option value="TEXT">文本</option></select></div>
+      <div class="form-group"><label class="form-label">单位（可选）</label><input type="text" class="form-input" id="inputFieldUnit" placeholder="留空则无单位"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnConfirmAddField">添加</button>
+        <button class="btn btn-secondary" id="btnCancelAddField">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏的文件 input -->
+  <input type="file" id="fileImport" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none">
+  <script>
+var _lsMem = {};
+function lsGet(k){ try { var v = window.localStorage.getItem(k); return (v === undefined || v === null) ? (k in _lsMem ? _lsMem[k] : null) : v; } catch (e) { return (k in _lsMem) ? _lsMem[k] : null; } }
+function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _lsMem[k] = v; } }
+    // ==========================================
+    // 常量与存储键
+    // ==========================================
+    var LS_RECORDS = 'mudlog_records';
+    var LS_FIELDS = 'mudlog_fields';
+
+    // 内置字段（严格按 SPEC §4.3）
+    var DEFAULT_FIELDS = [
+      {key:'reading600',label:'600转速粘度',type:'NUMBER',unit:'格度',calc:'',visible:true,isBuiltin:true,order:10},
+      {key:'reading300',label:'300转速粘度',type:'NUMBER',unit:'格度',calc:'',visible:true,isBuiltin:true,order:20},
+      {key:'ratio',label:'动塑比',type:'CALC',unit:'',calc:'RATIO',visible:true,isBuiltin:true,order:30},
+      {key:'av',label:'表观粘度',type:'CALC',unit:'mPa·s',calc:'AV',visible:false,isBuiltin:true,order:40},
+      {key:'pv',label:'塑性粘度',type:'CALC',unit:'mPa·s',calc:'PV',visible:false,isBuiltin:true,order:50},
+      {key:'yp',label:'动切力',type:'CALC',unit:'lbf/100ft²',calc:'YP',visible:false,isBuiltin:true,order:60},
+      {key:'filtrate',label:'滤失率',type:'NUMBER',unit:'mL/30min',calc:'',visible:true,isBuiltin:true,order:70},
+      {key:'swelling',label:'膨胀容',type:'NUMBER',unit:'mL/g',calc:'',visible:true,isBuiltin:true,order:80},
+      {key:'colloid',label:'胶质价',type:'NUMBER',unit:'mL/15g',calc:'',visible:true,isBuiltin:true,order:90},
+      {key:'material',label:'原料',type:'TEXT',unit:'',calc:'',visible:true,isBuiltin:true,order:100},
+      {key:'remark',label:'备注',type:'TEXT',unit:'',calc:'',visible:true,isBuiltin:true,order:110},
+    ];
+
+    // ==========================================
+    // 全局状态
+    // ==========================================
+    var gRecords = [];
+    var gFields = [];
+    var gCurrentPage = 'list';
+    var gEditId = null;
+    var gDetailId = null;
+    var gDeleteId = null;
+
+    // ==========================================
+    // 计算引擎（SPEC §4.4）
+    // ==========================================
+    function calcEngine(r600, r300) {
+      var av = null, pv = null, yp = null, ratio = null;
+      if (r600 !== null && r300 !== null) {
+        av = r600 / 2;
+        pv = r600 - r300;
+        yp = 2 * r300 - r600;
+        if (pv !== 0) ratio = yp / pv;
+      }
+      return {av:av, pv:pv, yp:yp, ratio:ratio};
+    }
+    function fmt(v) {
+      if (v === null || v === undefined) return '';
+      var s = v.toFixed(2);
+      return parseFloat(s).toString();
+    }
+    function getCalcValue(key) {
+      var r600 = parseFloat($('input[data-key=reading600]') ? $('input[data-key=reading600]').value : null);
+      var r300 = parseFloat($('input[data-key=reading300]') ? $('input[data-key=reading300]').value : null);
+      if ($('input[data-key=reading600]')) r600 = parseFloat($('input[data-key=reading600]').value) || null;
+      if ($('input[data-key=reading300]')) r300 = parseFloat($('input[data-key=reading300]').value) || null;
+      var d = calcEngine(r600, r300);
+      if (key === 'av') return fmt(d.av);
+      if (key === 'pv') return fmt(d.pv);
+      if (key === 'yp') return fmt(d.yp);
+      if (key === 'ratio') return fmt(d.ratio);
+      return '';
+    }
+    function getCalcValueFromRecord(record, key) {
+      var r600 = record.values && record.values.reading600 ? parseFloat(record.values.reading600) : null;
+      var r300 = record.values && record.values.reading300 ? parseFloat(record.values.reading300) : null;
+      var d = calcEngine(r600, r300);
+      if (key === 'av') return fmt(d.av);
+      if (key === 'pv') return fmt(d.pv);
+      if (key === 'yp') return fmt(d.yp);
+      if (key === 'ratio') return fmt(d.ratio);
+      return '';
+    }
+    function getRatioDisplay(record) {
+      var r600 = record.values && record.values.reading600 ? parseFloat(record.values.reading600) : null;
+      var r300 = record.values && record.values.reading300 ? parseFloat(record.values.reading300) : null;
+      var d = calcEngine(r600, r300);
+      return d.ratio !== null ? '动塑比 = ' + fmt(d.ratio) : '';
+    }
+
+    // ==========================================
+    // 工具函数
+    // ==========================================
+    function $(sel) { return document.querySelector(sel); }
+    function $$(sel) { return document.querySelectorAll(sel); }
+    function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+    function fmtDate(ms) {
+      var d = new Date(ms);
+      var y = d.getFullYear();
+      var m = String(d.getMonth()+1).padStart(2,'0');
+      var dd = String(d.getDate()).padStart(2,'0');
+      return y + '-' + m + '-' + dd;
+    }
+    function parseDate(str) {
+      if (!str) return Date.now();
+      var d = new Date(str);
+      return isNaN(d.getTime()) ? Date.now() : d.getTime();
+    }
+    function toast(msg) {
+      var t = $('#toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(function(){ t.classList.add('hidden'); }, 2500);
+    }
+
+    // ==========================================
+    // CSV 解析与生成
+    // ==========================================
+        function parseCSV(text) {
+      var NL = String.fromCharCode(10), CR = String.fromCharCode(13);
+      var rows = [], inQuote = false, cur = '', row = [];
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        if (inQuote) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; } else { inQuote = false; }
+          } else { cur += ch; }
+        } else {
+          if (ch === '"') { inQuote = true; }
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === NL) { row.push(cur); rows.push(row); row = []; cur = ''; }
+          else if (ch === CR) {
+            if (text[i + 1] === NL) { /* CRLF：忽略 CR */ }
+            else { row.push(cur); rows.push(row); row = []; cur = ''; }
+          } else { cur += ch; }
+        }
+      }
+      if (cur !== '' || row.length > 0) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+    function escapeCSV(v) {
+      if (v == null) return '';
+      var NL = String.fromCharCode(10), CR = String.fromCharCode(13);
+      var s = String(v);
+      if (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf(NL) >= 0 || s.indexOf(CR) >= 0)
+        return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    function downloadBlob(content, filename, type) {
+      var blob = new Blob([content], {type: type});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // ==========================================
+    // 存储读写
+    // ==========================================
+    function loadRecords() {
+      var s = lsGet(LS_RECORDS);
+      return s ? JSON.parse(s) : [];
+    }
+    function saveRecords(records) {
+      lsSet(LS_RECORDS, JSON.stringify(records));
+    }
+    function loadFields() {
+      var s = lsGet(LS_FIELDS);
+      if (s) return JSON.parse(s);
+      saveFields(DEFAULT_FIELDS);
+      return DEFAULT_FIELDS;
+    }
+    function saveFields(fields) {
+      lsSet(LS_FIELDS, JSON.stringify(fields));
+    }
+
+    // ==========================================
+    // 页面切换
+    // ==========================================
+    function showPage(name) {
+      gCurrentPage = name;
+      $('#pageList').classList.toggle('hidden', name !== 'list');
+      $('#pageEdit').classList.toggle('hidden', name !== 'edit');
+      $('#pageDetail').classList.toggle('hidden', name !== 'detail');
+      $('#pageSettings').classList.toggle('hidden', name !== 'settings');
+      $('#btnAdd').classList.toggle('hidden', name !== 'list');
+      if (name === 'list') {
+        $('#btnAdd').classList.remove('hidden');
+      }
+      window.scrollTo(0, 0);
+    }
+
+    // ==========================================
+    // 渲染列表页
+    // ==========================================
+    function renderList() {
+      var list = $('#recordList');
+      if (gRecords.length === 0) {
+        list.innerHTML = '<div class="empty-state"><p>暂无记录</p><p style="margin-top:8px">点击右下角 + 新增</p></div>';
+        return;
+      }
+      // 按日期倒序
+      var sorted = gRecords.slice().sort(function(a,b){ return (b.testDate||0) - (a.testDate||0); });
+      list.innerHTML = sorted.map(function(r) {
+        var ratioDisp = getRatioDisplay(r);
+        return '<div class="card" data-id="'+r.id+'">' +
+          '<div class="card-header" onclick="showDetail(\''+r.id+'\')">' +
+          '<div><div class="card-title">'+(r.name || '未命名')+'</div><div class="card-date">'+fmtDate(r.testDate)+'</div>' +
+          (ratioDisp ? '<div class="card-ratio">'+ratioDisp+'</div>' : '') + '</div>' +
+          '<div class="card-actions"><button class="card-delete" onclick="event.stopPropagation();confirmDelete(\''+r.id+'\')" title="删除">&#10005;</button></div>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    // ==========================================
+    // 渲染编辑页
+    // ==========================================
+    function renderEditPage(recordId) {
+      gEditId = recordId;
+      var isEdit = !!recordId;
+      $('#editPageTitle').textContent = isEdit ? '编辑记录' : '新增记录';
+      var today = fmtDate(Date.now());
+      if (isEdit) {
+        var rec = gRecords.find(function(r){ return r.id === recordId; });
+        if (rec) {
+          $('#inputName').value = rec.name || '';
+          $('#inputDate').value = fmtDate(rec.testDate || Date.now());
+        }
+      } else {
+        $('#inputName').value = '';
+        $('#inputDate').value = today;
+      }
+      renderEditFields(isEdit ? gRecords.find(function(r){ return r.id === recordId; }) : null);
+      showPage('edit');
+    }
+    function renderEditFields(record) {
+      var container = $('#editFields');
+      var visible = gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      container.innerHTML = visible.map(function(f) {
+        if (f.type === 'CALC') {
+          var val = record && record.values && record.values[f.key] ? record.values[f.key] : '';
+          return '<div class="form-group">' +
+            '<label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
+            '<input type="text" class="form-input" value="'+val+'" readonly>' +
+            '</div>';
+        } else if (f.type === 'NUMBER') {
+          var val = record && record.values && record.values[f.key] ? record.values[f.key] : '';
+          return '<div class="form-group"><label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
+            '<div class="form-row"><input type="number" step="any" class="form-input" data-key="'+f.key+'" value="'+val+'" placeholder="0" oninput="updateCalcDisplay()">' +
+            (f.unit ? '<span class="unit-suffix">'+f.unit+'</span>' : '') + '</div></div>';
+        } else {
+          var val = record && record.values && record.values[f.key] ? record.values[f.key] : '';
+          return '<div class="form-group"><label class="form-label">'+f.label+(f.unit ? ' ('+f.unit+')' : '')+'</label>' +
+            '<input type="text" class="form-input" data-key="'+f.key+'" value="'+val+'"></div>';
+        }
+      }).join('');
+      updateCalcDisplay();
+    }
+    function updateCalcDisplay() {
+      var r600 = null, r300 = null;
+      var i600 = $('input[data-key=reading600]');
+      var i300 = $('input[data-key=reading300]');
+      if (i600 && i600.value) r600 = parseFloat(i600.value);
+      if (i300 && i300.value) r300 = parseFloat(i300.value);
+      var d = calcEngine(r600, r300);
+      // 更新 CALC 字段的只读显示
+      $$('#editFields input[readonly]').forEach(function(inp) {
+        var key = gFields.find(function(f){ return f.type === 'CALC' && inp.previousSibling && inp.previousSibling.textContent && inp.previousSibling.textContent.indexOf(f.label) >= 0; });
+      });
+      // 更简单的方式：直接找所有 readonly 的 input，按顺序对应 CALC 字段
+      var calcFields = gFields.filter(function(f){ return f.type === 'CALC' && f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      var roInputs = $$('#editFields input[readonly]');
+      calcFields.forEach(function(f, i) {
+        if (roInputs[i]) {
+          if (f.calc === 'AV') roInputs[i].value = fmt(d.av);
+          else if (f.calc === 'PV') roInputs[i].value = fmt(d.pv);
+          else if (f.calc === 'YP') roInputs[i].value = fmt(d.yp);
+          else if (f.calc === 'RATIO') roInputs[i].value = fmt(d.ratio);
+        }
+      });
+    }
+
+    // ==========================================
+    // 保存记录
+    // ==========================================
+    function saveRecord() {
+      var name = $('#inputName').value.trim();
+      var testDate = parseDate($('#inputDate').value);
+      if (!name) name = fmtDate(testDate);
+      var values = {};
+      gFields.filter(function(f){ return f.type !== 'CALC'; }).forEach(function(f) {
+        var inp = $('[data-key='+f.key+']');
+        if (inp && inp.value.trim()) values[f.key] = inp.value.trim();
+      });
+      var now = Date.now();
+      if (gEditId) {
+        gRecords = gRecords.map(function(r) {
+          if (r.id === gEditId) {
+            return Object.assign({}, r, {name:name, testDate:testDate, values:values, updatedAt:now});
+          }
+          return r;
+        });
+        toast('更新成功');
+      } else {
+        var newRec = {id:genId(), name:name, testDate:testDate, values:values, createdAt:now, updatedAt:now};
+        gRecords.push(newRec);
+        toast('保存成功');
+      }
+      saveRecords(gRecords);
+      renderList();
+      showPage('list');
+    }
+
+    // ==========================================
+    // 详情页
+    // ==========================================
+    function showDetail(id) {
+      gDetailId = id;
+      var rec = gRecords.find(function(r){ return r.id === id; });
+      if (!rec) { toast('记录不存在'); return; }
+      $('#detailPageTitle').textContent = rec.name || fmtDate(rec.testDate);
+      var visible = gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      var html = '<div class="detail-item full-width"><div class="detail-label">名称</div><div class="detail-value">'+escHtml(rec.name||'')+'</div></div>' +
+        '<div class="detail-item full-width"><div class="detail-label">试验日期</div><div class="detail-value">'+fmtDate(rec.testDate)+'</div></div>';
+      visible.forEach(function(f) {
+        var val = '';
+        if (f.type === 'CALC') {
+          val = getCalcValueFromRecord(rec, f.key);
+        } else if (rec.values && rec.values[f.key]) {
+          val = rec.values[f.key];
+        }
+        var isText = f.type === 'TEXT';
+        html += '<div class="detail-item'+(isText?' full-width':'')+'">' +
+          '<div class="detail-label">'+f.label+(f.unit?' ('+f.unit+')':'')+'</div>' +
+          '<div class="detail-value'+(f.type==='CALC'?' calc':'')+'">'+(val || '—')+'</div></div>';
+      });
+      $('#detailGrid').innerHTML = html;
+      showPage('detail');
+    }
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ==========================================
+    // 删除确认
+    // ==========================================
+    function confirmDelete(id) {
+      gDeleteId = id;
+      $('#modalConfirm').classList.remove('hidden');
+    }
+    function doDelete() {
+      if (!gDeleteId) return;
+      gRecords = gRecords.filter(function(r){ return r.id !== gDeleteId; });
+      saveRecords(gRecords);
+      $('#modalConfirm').classList.add('hidden');
+      toast('已删除');
+      gDeleteId = null;
+      renderList();
+      if (gCurrentPage === 'detail') showPage('list');
+    }
+
+    // ==========================================
+    // 字段设置
+    // ==========================================
+    function renderSettings() {
+      var list = $('#settingsList');
+      var sorted = gFields.slice().sort(function(a,b){ return a.order - b.order; });
+      list.innerHTML = sorted.map(function(f, i) {
+        var info = f.isBuiltin ? '<span class="builtin">内置</span>' : '<span class="settings-info">自定义</span>';
+        var delBtn = f.isBuiltin ? '' : '<button class="field-delete" onclick="deleteField(\''+f.key+'\')" title="删除">&#10005;</button>';
+        return '<li class="settings-item">' +
+          '<button class="arrow-btn" onclick="moveField(\''+f.key+'\',-1)" '+(i===0?'disabled':'')+' title="上移">&#9650;</button>' +
+          '<button class="arrow-btn" onclick="moveField(\''+f.key+'\',1)" '+(i===sorted.length-1?'disabled':'')+' title="下移">&#9660;</button>' +
+          '<div class="settings-name">'+f.label+info+' '+(f.unit?'('+f.unit+')':'')+' '+(f.type!=='CALC'?f.type:'')+'</div>' +
+          '<label class="toggle-switch"><input type="checkbox" '+(f.visible?'checked':'')+' onchange="toggleVisible(\''+f.key+'\',this.checked)"><span class="toggle-slider"></span></label>' +
+          delBtn +
+          '</li>';
+      }).join('');
+      showPage('settings');
+    }
+    function toggleVisible(key, visible) {
+      gFields = gFields.map(function(f){ if(f.key===key) return Object.assign({},f,{visible:visible}); return f; });
+      saveFields(gFields);
+    }
+    function moveField(key, dir) {
+      var sorted = gFields.slice().sort(function(a,b){ return a.order - b.order; });
+      var idx = sorted.findIndex(function(f){ return f.key === key; });
+      if (idx < 0) return;
+      var newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= sorted.length) return;
+      // 交换 order
+      var tmp = sorted[idx].order;
+      var f1 = gFields.find(function(f){ return f.key === sorted[idx].key; });
+      var f2 = gFields.find(function(f){ return f.key === sorted[newIdx].key; });
+      if (f1 && f2) { var t = f1.order; f1.order = f2.order; f2.order = t; }
+      saveFields(gFields);
+      renderSettings();
+    }
+    function deleteField(key) {
+      gFields = gFields.filter(function(f){ return f.key !== key; });
+      saveFields(gFields);
+      toast('已删除字段');
+      renderSettings();
+    }
+    function addCustomField() {
+      var name = $('#inputFieldName').value.trim();
+      var type = $('#selectFieldType').value;
+      var unit = $('#inputFieldUnit').value.trim();
+      if (!name) { toast('请输入字段名称'); return; }
+      var maxOrder = gFields.reduce(function(m,f){ return Math.max(m, f.order); }, 0);
+      var newField = {key:'custom_'+genId(), label:name, type:type, unit:unit, calc:'', visible:true, isBuiltin:false, order:maxOrder+10};
+      gFields.push(newField);
+      saveFields(gFields);
+      $('#modalAddField').classList.add('hidden');
+      $('#inputFieldName').value = '';
+      $('#inputFieldUnit').value = '';
+      toast('字段已添加');
+      renderSettings();
+    }
+
+    // ==========================================
+    // 导入 CSV
+    // ==========================================
+    function handleImport(file) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var text = e.target.result;
+        // 去掉 BOM
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        var rows = parseCSV(text);
+        if (rows.length < 2) { toast('CSV 文件为空或格式错误'); return; }
+        var header = rows[0].map(function(h){ return h.trim(); });
+        // 建立 label -> key 映射
+        var labelMap = {};
+        gFields.forEach(function(f){ labelMap[f.label] = f.key; });
+        var imported = 0;
+        for (var i = 1; i < rows.length; i++) {
+          var row = rows[i];
+          if (!row || row.length === 0 || (row.length === 1 && !row[0])) continue;
+          var values = {};
+          var name = '', testDate = Date.now();
+          for (var j = 0; j < header.length && j < row.length; j++) {
+            var h = header[j].trim();
+            var v = (row[j]||'').trim();
+            if (h === '名称') name = v;
+            else if (h === '试验日期') testDate = parseDate(v);
+            else {
+              var key = labelMap[h];
+              if (key && v) {
+                // 跳过 CALC 字段
+                var fld = gFields.find(function(f){ return f.key === key; });
+                if (fld && fld.type !== 'CALC') values[key] = v;
+              }
+            }
+          }
+          if (!name) name = fmtDate(testDate);
+          var now = Date.now();
+          gRecords.push({id:genId(), name:name, testDate:testDate, values:values, createdAt:now, updatedAt:now});
+          imported++;
+        }
+        saveRecords(gRecords);
+        toast('导入 '+imported+' 条记录');
+        renderList();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // ==========================================
+    // 导出 CSV
+    // ==========================================
+    function handleExport() {
+      var visible = gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      var header = ['名称','试验日期'].concat(visible.map(function(f){ return f.label + (f.unit ? ' ('+f.unit+')' : ''); }));
+      var rows = [header];
+      var sorted = gRecords.slice().sort(function(a,b){ return (b.testDate||0)-(a.testDate||0); });
+      sorted.forEach(function(rec) {
+        var row = [rec.name || '', fmtDate(rec.testDate || Date.now())];
+        visible.forEach(function(f) {
+          if (f.type === 'CALC') {
+            row.push(getCalcValueFromRecord(rec, f.key));
+          } else if (rec.values && rec.values[f.key]) {
+            row.push(rec.values[f.key]);
+          } else {
+            row.push('');
+          }
+        });
+        rows.push(row);
+      });
+      var csv = rows.map(function(r){ return r.map(escapeCSV).join(','); }).join('\n');
+      // UTF-8 BOM
+      csv = '\uFEFF' + csv;
+      var dateStr = new Date().toISOString().slice(0,10).replace(/-/g,'');
+      downloadBlob(csv, '钻井液试验记录_'+dateStr+'.csv', 'text/csv;charset=utf-8');
+      toast('已导出 CSV');
+    }
+
+    // ==========================================
+    // 打印
+    // ==========================================
+    function printAll() {
+      if (gRecords.length === 0) { toast('没有可打印的记录'); return; }
+      var sorted = gRecords.slice().sort(function(a,b){ return (b.testDate||0)-(a.testDate||0); });
+      var visible = gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      var html = '<h2 style="text-align:center;margin-bottom:4px">钻井液试验记录</h2>' +
+        '<p style="text-align:center;color:#666;font-size:12px;margin-bottom:16px">生成时间：'+fmtDate(Date.now())+'</p>';
+      sorted.forEach(function(rec) {
+        html += '<div style="margin-bottom:16px;padding:12px;border:1px solid #ddd;border-radius:8px;page-break-inside:avoid">' +
+          '<div style="font-weight:bold;margin-bottom:8px">'+(rec.name||'') + ' &nbsp; ' + fmtDate(rec.testDate||Date.now())+'</div>';
+        visible.forEach(function(f) {
+          var val = '';
+          if (f.type === 'CALC') val = getCalcValueFromRecord(rec, f.key);
+          else if (rec.values && rec.values[f.key]) val = rec.values[f.key];
+          if (val) html += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>'+f.label+'</span><span>'+val+(f.unit?' '+f.unit:'')+'</span></div>';
+        });
+        html += '</div>';
+      });
+      var win = window.open('','_blank');
+      win.document.write('<html><head><meta charset="UTF-8"><title>钻井液试验记录</title>' +
+        '<style>body{font-family:sans-serif;padding:20px;max-width:800px;margin:0 auto}@media print{body{padding:0}}</style>' +
+        '</head><body>'+html+'<script>window.onload=function(){window.print();window.close();}<\/script></body></html>');
+      win.document.close();
+    }
+    function printOne() {
+      var rec = gRecords.find(function(r){ return r.id === gDetailId; });
+      if (!rec) return;
+      var visible = gFields.filter(function(f){ return f.visible; }).sort(function(a,b){ return a.order - b.order; });
+      var html = '<h2 style="text-align:center;margin-bottom:4px">钻井液试验记录</h2>' +
+        '<p style="text-align:center;color:#666;font-size:12px;margin-bottom:16px">生成时间：'+fmtDate(Date.now())+'</p>' +
+        '<div style="padding:12px;border:1px solid #ddd;border-radius:8px">' +
+        '<div style="font-weight:bold;margin-bottom:8px">'+(rec.name||'') + ' &nbsp; ' + fmtDate(rec.testDate||Date.now())+'</div>';
+      visible.forEach(function(f) {
+        var val = '';
+        if (f.type === 'CALC') val = getCalcValueFromRecord(rec, f.key);
+        else if (rec.values && rec.values[f.key]) val = rec.values[f.key];
+        html += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>'+f.label+'</span><span>'+(val||'—')+(f.unit?' '+f.unit:'')+'</span></div>';
+      });
+      html += '</div>';
+      var win = window.open('','_blank');
+      win.document.write('<html><head><meta charset="UTF-8"><title>钻井液试验记录</title>' +
+        '<style>body{font-family:sans-serif;padding:20px;max-width:800px;margin:0 auto}</style>' +
+        '</head><body>'+html+'<script>window.onload=function(){window.print();window.close();}<\/script></body></html>');
+      win.document.close();
+    }
+
+    // ==========================================
+    // 事件绑定
+    // ==========================================
+    $('#btnAdd').onclick = function(){ renderEditPage(null); };
+    $('#btnSettings').onclick = function(){ renderSettings(); };
+    $('#btnBackFromEdit').onclick = function(){ renderList(); showPage('list'); };
+    $('#btnCancelEdit').onclick = function(){ renderList(); showPage('list'); };
+    $('#btnSave').onclick = saveRecord;
+    $('#btnBackFromDetail').onclick = function(){ renderList(); showPage('list'); };
+    $('#btnEditRecord').onclick = function(){ renderEditPage(gDetailId); };
+    $('#btnPrintOne').onclick = printOne;
+    $('#btnDeleteRecord').onclick = function(){ confirmDelete(gDetailId); };
+    $('#btnConfirmDelete').onclick = doDelete;
+    $('#btnCancelDelete').onclick = function(){ $('#modalConfirm').classList.add('hidden'); gDeleteId = null; };
+    $('#btnBackFromSettings').onclick = function(){ renderList(); showPage('list'); };
+    $('#btnAddCustomField').onclick = function(){
+      $('#inputFieldName').value = '';
+      $('#inputFieldUnit').value = '';
+      $('#modalAddField').classList.remove('hidden');
+    };
+    $('#btnConfirmAddField').onclick = addCustomField;
+    $('#btnCancelAddField').onclick = function(){ $('#modalAddField').classList.add('hidden'); };
+    $('#btnImport').onclick = function(){ $('#fileImport').click(); };
+    $('#fileImport').onchange = function(e){ if(e.target.files[0]){ handleImport(e.target.files[0]); e.target.value=''; } };
+    $('#btnExport').onclick = handleExport;
+    $('#btnPrintAll').onclick = printAll;
+    // 点击弹窗背景关闭
+    $('#modalConfirm').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
+    $('#modalAddField').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
+
+    // ==========================================
+    // 初始化
+    // ==========================================
+    function init() {
+      gFields = loadFields();
+      gRecords = loadRecords();
+      renderList();
+      showPage('list');
+    }
+    init();
+  </script>
+</body>
+</html>

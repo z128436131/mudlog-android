@@ -10,6 +10,7 @@ import com.mudlog.AppContainer
 import com.mudlog.ui.detail.DetailScreen
 import com.mudlog.ui.edit.EditScreen
 import com.mudlog.ui.list.ListScreen
+import com.mudlog.ui.printer.PrinterScreen
 import com.mudlog.ui.settings.SettingsScreen
 
 /** 路由常量与构造方法 */
@@ -25,9 +26,14 @@ object Routes {
     /** 详情页 */
     const val DETAIL = "detail/{recordId}"
 
+    /** 蓝牙小票打印页：recordId = -1 表示打印全部 */
+    const val PRINTER = "printer?recordId={recordId}"
+
     fun edit(recordId: Long = -1L): String = "edit?recordId=$recordId"
 
     fun detail(recordId: Long): String = "detail/$recordId"
+
+    fun printer(recordId: Long = -1L): String = "printer?recordId=$recordId"
 }
 
 /** 应用导航图 */
@@ -44,7 +50,8 @@ fun AppNavHost(container: AppContainer) {
                 container = container,
                 onOpenDetail = { id -> navController.navigate(Routes.detail(id)) },
                 onAdd = { navController.navigate(Routes.edit(-1L)) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenPrinter = { navController.navigate(Routes.printer(-1L)) }
             )
         }
 
@@ -78,7 +85,25 @@ fun AppNavHost(container: AppContainer) {
                 container = container,
                 recordId = recordId,
                 onBack = { navController.popBackStack() },
-                onEdit = { navController.navigate(Routes.edit(recordId)) }
+                onEdit = { navController.navigate(Routes.edit(recordId)) },
+                onPrintThermal = { navController.navigate(Routes.printer(recordId)) }
+            )
+        }
+
+        composable(
+            route = Routes.PRINTER,
+            arguments = listOf(
+                navArgument(Routes.ARG_RECORD_ID) {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                }
+            )
+        ) { entry ->
+            val recordId = entry.arguments?.getLong(Routes.ARG_RECORD_ID) ?: -1L
+            PrinterScreen(
+                container = container,
+                singleRecordId = recordId,
+                onBack = { navController.popBackStack() }
             )
         }
 

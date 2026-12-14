@@ -64,7 +64,8 @@ fun DetailScreen(
     container: AppContainer,
     recordId: Long,
     onBack: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onPrintThermal: () -> Unit
 ) {
     val viewModel: DetailViewModel = viewModel(
         factory = DetailViewModel.factory(container, recordId)
@@ -212,6 +213,13 @@ fun DetailScreen(
                         modifier = Modifier.weight(1f)
                     ) { Text("删除") }
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = onPrintThermal,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("小票打印（蓝牙热敏机）") }
 
                 Spacer(Modifier.height(8.dp))
 

@@ -72,7 +72,8 @@ MudLog/
          │  ├─ calc/           # CalcEngine（AV/PV/YP/动塑比）
          │  ├─ db/             # RecordEntity / RecordDao / Converters / AppDatabase
          │  ├─ repo/           # FieldConfigRepository(DataStore) / RecordRepository
-         │  └─ io/             # CsvUtil / PdfBuilder / PrintHelper
+         │  ├─ io/             # CsvUtil / PdfBuilder / PrintHelper
+         │  └─ print/          # EscPos（ESC/POS 指令）/ ThermalPrinter（BLE 通道）
          └─ ui/
             ├─ theme/          # Color / Type / Theme
             ├─ nav/            # AppNavHost + Routes
@@ -80,6 +81,7 @@ MudLog/
             ├─ list/           # ListScreen + ListViewModel
             ├─ edit/           # EditScreen + EditViewModel
             ├─ detail/         # DetailScreen + DetailViewModel
+            ├─ printer/        # PrinterScreen + PrinterViewModel（蓝牙小票）
             └─ settings/       # SettingsScreen + SettingsViewModel
 ```
 
@@ -117,6 +119,18 @@ MudLog/
 
 > 不需要记录的字段：关掉「显示」即可——它不再出现在录入页、详情页与导出列中，
 > 历史数据仍保留在库里。
+
+### 3.5 蓝牙小票打印（BLE 热敏机）
+
+- 入口：列表页「⋮」→ **蓝牙小票打印**（打印全部）；详情页 → **小票打印（蓝牙热敏机）**（当前记录）。
+- 流程：授予蓝牙权限 → 扫描 BLE 设备 → 点设备名连接 → 「测试打印」验证链路 → 「打印小票」。
+- 连接后自动发现服务，取**第一个可写特征**（WRITE / WRITE_NO_RESPONSE）作为发送通道，
+  无需在代码里写死 UUID。
+- 打印参数：**58mm 热敏纸**（可打印 48mm / 每行 32 半角字符）、**ESC/POS** 指令、
+  文本 **GBK** 编码、结尾走纸 3 行 + 全切纸（`GS V 0`）。
+- 数据口与 PDF/CSV 一致：按「字段管理」里**可见字段的顺序**输出，CALC 字段打印实时计算值。
+- 权限：Android 12+ 申请 `BLUETOOTH_SCAN` + `BLUETOOTH_CONNECT`；Android 11 及以下申请定位权限
+  （系统对 BLE 扫描的硬性要求）。
 
 ---
 

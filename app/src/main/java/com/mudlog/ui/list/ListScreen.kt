@@ -60,7 +60,8 @@ fun ListScreen(
     container: AppContainer,
     onOpenDetail: (Long) -> Unit,
     onAdd: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenPrinter: () -> Unit
 ) {
     val viewModel: ListViewModel = viewModel(factory = ListViewModel.factory(container))
     val state by viewModel.uiState.collectAsState()
@@ -140,6 +141,13 @@ fun ListScreen(
                             onClick = {
                                 menuExpanded = false
                                 viewModel.printAll()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("蓝牙小票打印") },
+                            onClick = {
+                                menuExpanded = false
+                                onOpenPrinter()
                             }
                         )
                     }

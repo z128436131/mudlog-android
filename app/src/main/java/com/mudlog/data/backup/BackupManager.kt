@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class BackupRec(val name: String?, val testDate: Long?, val values: Map<String, String>?)
 data class BackupData(
@@ -39,6 +40,8 @@ class BackupManager(
     private val gson = Gson()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val backupName = "试验记录本备份.json"
+    // 备份落在「下载」下的子文件夹，文件管理器里一眼能找到
+    private val subDir = "Download/MudLog"
     // 上一次写入失败的原因（用于给用户提示）
     private var lastError: String? = null
     // 上一版（多份带日期）用过的文件名前缀，用于升级后清理垃圾文件
@@ -118,7 +121,7 @@ class BackupManager(
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, subDir)
                 }
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 if (uri != null) {
@@ -129,7 +132,7 @@ class BackupManager(
                             if (c.moveToFirst()) c.getLong(0) else 0L
                         } ?: 0L
                     }.getOrDefault(0L)
-                    if (size > 0L) return "手机存储/Download/$fileName"
+                    if (size > 0L) return "/storage/emulated/0/$subDir/$fileName"
                     lastError = "写入后校验大小失败"
                 } else {
                     lastError = "系统拒绝在「下载」创建文件"
@@ -139,13 +142,14 @@ class BackupManager(
             }
         } else {
             @Suppress("DEPRECATION")
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val dir = java.io.File(publicDir, "MudLog")
             if (runCatching {
                     if (!dir.exists()) dir.mkdirs()
                     java.io.File(dir, fileName).writeBytes(bytes)
                     true
                 }.getOrDefault(false)
-            ) return "手机存储/Download/$fileName"
+            ) return "/storage/emulated/0/$subDir/$fileName"
             lastError = "无外部存储写权限"
         }
 
@@ -156,9 +160,31 @@ class BackupManager(
                 java.io.File(fallback, fileName).writeBytes(bytes)
                 true
             }.getOrDefault(false)
-        ) return "Android/data/com.mudlog/files/Download/$fileName"
+        ) return "/storage/emulated/0/Android/data/com.mudlog/files/Download/$fileName"
         if (lastError == null) lastError = "无法写入任何目录"
         return null
+    }
+
+    /**
+     * 生成一份备份文件到缓存并返回，供系统「分享」用（微信/文件/邮件），
+     * 不依赖文件管理器能不能找到目录。
+     */
+    suspend fun prepareShareFile(): File? {
+        return try {
+            val entities = recordRepo.all()
+            if (entities.isEmpty()) return null
+            val records = entities.map { e -> BackupRec(e.name, e.testDate, recordRepo.valuesOf(e)) }
+            val fields = fieldRepo.config.first()
+            val spec = try { fieldRepo.specEnabled.first() } catch (e: Exception) { true }
+            val json = gson.toJson(BackupData(1, records, fields, spec))
+            val dir = File(appContext.cacheDir, "backup")
+            if (!dir.exists()) dir.mkdirs()
+            val f = File(dir, backupName)
+            f.writeText(json, Charsets.UTF_8)
+            f
+        } catch (e: Exception) {
+            null
+        }
     }
 
     // 清理上一版（带日期多份）留下的文件，避免「下载」里堆积

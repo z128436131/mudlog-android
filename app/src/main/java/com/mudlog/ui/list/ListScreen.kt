@@ -67,6 +67,7 @@ fun ListScreen(
     val state by viewModel.uiState.collectAsState()
     val message by viewModel.message.collectAsState()
     val printFile by viewModel.printFile.collectAsState()
+    val shareFile by viewModel.shareFile.collectAsState()
 
     val context = LocalContext.current
     val printHelper = remember { PrintHelper(context) }
@@ -79,6 +80,32 @@ fun ListScreen(
         if (file != null) {
             printHelper.printPdf(file, "钻井液试验记录")
             viewModel.consumePrintFile()
+        }
+    }
+
+    // 拿到备份文件后调起系统分享（微信/文件/邮件）
+    LaunchedEffect(shareFile) {
+        val file = shareFile
+        if (file != null) {
+            try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    context.packageName + ".fileprovider",
+                    file
+                )
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, "试验记录本备份")
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = android.content.Intent.createChooser(send, "分享备份文件")
+                chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(chooser)
+            } catch (e: Exception) {
+                // 分享失败时退回普通提示
+            }
+            viewModel.consumeShareFile()
         }
     }
 
@@ -168,6 +195,13 @@ fun ListScreen(
                             onClick = {
                                 menuExpanded = false
                                 restoreJsonLauncher.launch(arrayOf("application/json", "*/*"))
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("分享备份文件（微信/文件）") },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.shareBackup()
                             }
                         )
                     }

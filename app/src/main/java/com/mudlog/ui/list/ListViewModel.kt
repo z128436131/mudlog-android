@@ -73,6 +73,10 @@ class ListViewModel(
     private val _printFile = MutableStateFlow<File?>(null)
     val printFile: StateFlow<File?> = _printFile.asStateFlow()
 
+    /** 待分享的备份文件（UI 层调起系统分享，再清空） */
+    private val _shareFile = MutableStateFlow<File?>(null)
+    val shareFile: StateFlow<File?> = _shareFile.asStateFlow()
+
     private fun toRow(entity: RecordEntity): RecordRow {
         val values = recordRepo.valuesOf(entity)
         val derived = CalcEngine.derivedOf(values)
@@ -96,6 +100,22 @@ class ListViewModel(
         viewModelScope.launch {
             // writeBackup 直接返回给用户看的文案（成功=实际路径，失败=原因）
             _message.value = backupManager.writeBackup()
+        }
+    }
+
+    fun consumeShareFile() {
+        _shareFile.value = null
+    }
+
+    /** 生成备份文件并交给系统分享（微信/文件/邮件），不用去文件管理器里找 */
+    fun shareBackup() {
+        viewModelScope.launch {
+            val f = backupManager.prepareShareFile()
+            if (f == null) {
+                _message.value = "没有记录可分享"
+            } else {
+                _shareFile.value = f
+            }
         }
     }
 

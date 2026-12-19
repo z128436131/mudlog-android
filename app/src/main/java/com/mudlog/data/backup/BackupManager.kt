@@ -45,7 +45,9 @@ class BackupManager(
 
     suspend fun writeBackup(): Boolean {
         return try {
-            val records = recordRepo.all().map { e -> BackupRec(e.name, e.testDate, recordRepo.valuesOf(e)) }
+            val entities = recordRepo.all()
+            if (entities.isEmpty()) return false // 没有记录时不覆盖旧备份（防止空数据冲掉好备份）
+            val records = entities.map { e -> BackupRec(e.name, e.testDate, recordRepo.valuesOf(e)) }
             val fields = fieldRepo.config.first()
             val spec = try { fieldRepo.specEnabled.first() } catch (e: Exception) { true }
             val json = gson.toJson(BackupData(1, records, fields, spec))

@@ -95,7 +95,7 @@ class ListViewModel(
     fun backupNow() {
         viewModelScope.launch {
             val ok = backupManager.writeBackup()
-            _message.value = if (ok) "已备份到手机「下载」" else "备份失败"
+            _message.value = if (ok) "已备份到手机「下载」" else "没有记录可备份（未覆盖旧备份）"
         }
     }
 

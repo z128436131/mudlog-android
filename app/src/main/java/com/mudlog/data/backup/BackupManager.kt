@@ -15,6 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 data class BackupRec(val name: String?, val testDate: Long?, val values: Map<String, String>?)
 data class BackupData(
@@ -26,8 +30,9 @@ data class BackupData(
 
 /**
  * 纯手机备份：
- * - 每次离开 App 自动把（记录 + 字段配置 + 规范开关）写一份到「下载/试验记录本备份.json」
- * - 卸载 App 不会删除该下载文件；重装后用文件选择器选它即可恢复
+ * - 每次离开 App 自动把（记录 + 字段配置 + 规范开关）写一份到「下载/试验记录本备份_yyyy-MM-dd.json」
+ * - 一天一份，保留最近 30 天，更早的自动删除
+ * - 卸载 App 不会删除这些下载文件；重装后用文件选择器选其中一个即可恢复
  */
 class BackupManager(
     context: Context,
@@ -37,7 +42,7 @@ class BackupManager(
     private val appContext = context.applicationContext
     private val gson = Gson()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val backupName = "试验记录本备份.json"
+    private val prefix = "试验记录本备份_"
 
     fun backupAsync() {
         scope.launch { runCatching { writeBackup() } }
@@ -51,7 +56,11 @@ class BackupManager(
             val fields = fieldRepo.config.first()
             val spec = try { fieldRepo.specEnabled.first() } catch (e: Exception) { true }
             val json = gson.toJson(BackupData(1, records, fields, spec))
-            writeToDownloads(json)
+            val df = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val today = df.format(Date())
+            val fileName = prefix + today + ".json"
+            writeToDownloads(fileName, json)
+            purgeOld(df)
             true
         } catch (e: Exception) {
             false
@@ -76,17 +85,17 @@ class BackupManager(
         }
     }
 
-    private fun writeToDownloads(json: String) {
+    private fun writeToDownloads(fileName: String, json: String) {
         val bytes = json.toByteArray(Charsets.UTF_8)
         if (Build.VERSION.SDK_INT >= 29) {
             val resolver = appContext.contentResolver
-            // 删掉旧的同名备份（本应用写入的）
+            // 删除同一份文件（同一天）后再写，保证一天一份
             runCatching {
                 val cursor = resolver.query(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.MediaColumns._ID),
                     MediaStore.MediaColumns.DISPLAY_NAME + "=?",
-                    arrayOf(backupName),
+                    arrayOf(fileName),
                     null
                 )
                 if (cursor != null) {
@@ -99,7 +108,7 @@ class BackupManager(
                 }
             }
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, backupName)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             }
@@ -110,7 +119,53 @@ class BackupManager(
         } else {
             runCatching {
                 val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                java.io.File(dir, backupName).writeBytes(bytes)
+                java.io.File(dir, fileName).writeBytes(bytes)
+            }
+        }
+    }
+
+    // 删除 30 天以前的备份（文件名格式：前缀 + yyyy-MM-dd + .json，字符串可直接比较大小）
+    private fun purgeOld(df: SimpleDateFormat) {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_MONTH, -30)
+        val cutoff = df.format(cal.time)
+        val suffixLen = ".json".length
+        if (Build.VERSION.SDK_INT >= 29) {
+            val resolver = appContext.contentResolver
+            runCatching {
+                val cursor = resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+                    MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+                    arrayOf(prefix + "%"),
+                    null
+                )
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(0)
+                        val name = cursor.getString(1)
+                        if (name != null && name.length > prefix.length + suffixLen) {
+                            val dateStr = name.substring(prefix.length, name.length - suffixLen)
+                            if (dateStr < cutoff) {
+                                val uri = MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon().appendPath(id.toString()).build()
+                                runCatching { resolver.delete(uri, null, null) }
+                            }
+                        }
+                    }
+                    cursor.close()
+                }
+            }
+        } else {
+            runCatching {
+                val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val files = dir.listFiles() ?: return@runCatching
+                for (f in files) {
+                    val name = f.name
+                    if (name.startsWith(prefix) && name.length > prefix.length + suffixLen) {
+                        val dateStr = name.substring(prefix.length, name.length - suffixLen)
+                        if (dateStr < cutoff) runCatching { f.delete() }
+                    }
+                }
             }
         }
     }

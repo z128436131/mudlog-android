@@ -117,6 +117,8 @@ class ListViewModel(
         viewModelScope.launch {
             try {
                 recordRepo.delete(id)
+                // 用户主动删除：即使删到 0 条也要同步备份，避免恢复时"复活"已删记录
+                backupManager.writeBackup(force = true)
                 _message.value = "已删除"
             } catch (e: Exception) {
                 _message.value = "删除失败：${e.message}"

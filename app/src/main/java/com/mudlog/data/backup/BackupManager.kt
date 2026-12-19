@@ -46,10 +46,15 @@ class BackupManager(
         scope.launch { runCatching { writeBackup() } }
     }
 
-    suspend fun writeBackup(): Boolean {
+    /**
+     * 写备份。
+     * - force=false（自动备份/离开 App）：当前没有记录时不写，避免重装后的空库冲掉好备份
+     * - force=true（用户主动删除记录后）：即使删到 0 条也照写，尊重用户的删除
+     */
+    suspend fun writeBackup(force: Boolean = false): Boolean {
         return try {
             val entities = recordRepo.all()
-            if (entities.isEmpty()) return false // 没有记录时不覆盖旧备份（防止空数据冲掉好备份）
+            if (entities.isEmpty() && !force) return false
             val records = entities.map { e -> BackupRec(e.name, e.testDate, recordRepo.valuesOf(e)) }
             val fields = fieldRepo.config.first()
             val spec = try { fieldRepo.specEnabled.first() } catch (e: Exception) { true }

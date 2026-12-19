@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mudlog.AppContainer
+import com.mudlog.data.backup.BackupManager
 import com.mudlog.data.calc.fieldDisplayValue
 import com.mudlog.data.io.PdfBuilder
 import com.mudlog.data.model.FieldType
@@ -50,6 +51,7 @@ class DetailViewModel(
     private val recordRepo: RecordRepository,
     private val fieldRepo: FieldConfigRepository,
     private val appContext: Context,
+    private val backupManager: BackupManager,
     private val recordId: Long
 ) : ViewModel() {
 
@@ -157,6 +159,8 @@ class DetailViewModel(
         viewModelScope.launch {
             try {
                 recordRepo.delete(recordId)
+                // 用户主动删除：即使删到 0 条也要同步备份
+                backupManager.writeBackup(force = true)
                 _state.value = _state.value.copy(deleted = true)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(message = "删除失败：${e.message}")
@@ -184,6 +188,7 @@ class DetailViewModel(
                         recordRepo = container.recordRepo,
                         fieldRepo = container.fieldRepo,
                         appContext = container.appContext,
+                        backupManager = container.backupManager,
                         recordId = recordId
                     )
                 }

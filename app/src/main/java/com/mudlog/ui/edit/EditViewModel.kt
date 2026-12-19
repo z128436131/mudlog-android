@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mudlog.AppContainer
+import com.mudlog.data.backup.BackupManager
 import com.mudlog.data.model.FieldDef
 import com.mudlog.data.model.FieldType
 import com.mudlog.data.repo.FieldConfigRepository
@@ -37,6 +38,7 @@ data class EditUiState(
 class EditViewModel(
     private val recordRepo: RecordRepository,
     private val fieldRepo: FieldConfigRepository,
+    private val backupManager: BackupManager,
     private val recordId: Long
 ) : ViewModel() {
 
@@ -132,6 +134,8 @@ class EditViewModel(
 
                 recordRepo.save(snapshot.recordId, finalName, snapshot.testDate, cleaned)
                 _state.value = _state.value.copy(saving = false, saved = true)
+                // 保存成功立即同步一份备份（华为等系统会杀后台，不能只依赖离开时备份）
+                runCatching { backupManager.writeBackup() }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false, message = "保存失败：${e.message}")
             }
@@ -149,6 +153,7 @@ class EditViewModel(
                     EditViewModel(
                         recordRepo = container.recordRepo,
                         fieldRepo = container.fieldRepo,
+                        backupManager = container.backupManager,
                         recordId = recordId
                     )
                 }

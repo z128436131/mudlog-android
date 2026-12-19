@@ -94,8 +94,8 @@ class ListViewModel(
 
     fun backupNow() {
         viewModelScope.launch {
-            val ok = backupManager.writeBackup()
-            _message.value = if (ok) "已备份到 手机存储/Download/试验记录本备份.json" else "没有记录可备份（未覆盖旧备份）"
+            // writeBackup 直接返回给用户看的文案（成功=实际路径，失败=原因）
+            _message.value = backupManager.writeBackup()
         }
     }
 

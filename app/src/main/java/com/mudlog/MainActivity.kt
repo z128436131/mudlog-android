@@ -13,10 +13,13 @@ import com.mudlog.ui.theme.MudLogTheme
 /** 唯一的 Activity，全部界面由 Compose 承载 */
 class MainActivity : ComponentActivity() {
 
+    private lateinit var appContainer: AppContainer
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val container = (application as MudLogApp).container
+        appContainer = (application as MudLogApp).container
+        val container = appContainer
 
         setContent {
             MudLogTheme {
@@ -28,5 +31,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try { appContainer.backupManager.backupAsync() } catch (e: Exception) { }
     }
 }

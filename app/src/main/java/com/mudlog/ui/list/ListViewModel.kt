@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mudlog.AppContainer
+import com.mudlog.data.backup.BackupManager
 import com.mudlog.data.calc.CalcEngine
 import com.mudlog.data.calc.fieldDisplayValue
 import com.mudlog.data.db.RecordEntity
@@ -50,7 +51,8 @@ data class ListUiState(
 class ListViewModel(
     private val recordRepo: RecordRepository,
     private val fieldRepo: FieldConfigRepository,
-    private val appContext: Context
+    private val appContext: Context,
+    private val backupManager: BackupManager
 ) : ViewModel() {
 
     val uiState: StateFlow<ListUiState> = recordRepo.records
@@ -88,6 +90,25 @@ class ListViewModel(
 
     fun consumePrintFile() {
         _printFile.value = null
+    }
+
+    fun backupNow() {
+        viewModelScope.launch {
+            val ok = backupManager.writeBackup()
+            _message.value = if (ok) "已备份到手机「下载」" else "备份失败"
+        }
+    }
+
+    fun restoreFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val text = try {
+                withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { s -> s.readBytes().toString(Charsets.UTF_8) }
+                }
+            } catch (e: Exception) { null }
+            val ok = backupManager.restoreFromText(text)
+            _message.value = if (ok) "已从备份恢复" else "恢复失败：文件无效"
+        }
     }
 
     // ---------------- 删除 ----------------
@@ -249,7 +270,8 @@ class ListViewModel(
                 ListViewModel(
                     recordRepo = container.recordRepo,
                     fieldRepo = container.fieldRepo,
-                    appContext = container.appContext
+                    appContext = container.appContext,
+                    backupManager = container.backupManager
                 )
             }
         }

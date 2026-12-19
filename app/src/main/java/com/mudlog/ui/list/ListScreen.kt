@@ -97,6 +97,12 @@ fun ListScreen(
         if (uri != null) viewModel.importFrom(uri)
     }
 
+    val restoreJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.restoreFromUri(uri)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -148,6 +154,20 @@ fun ListScreen(
                             onClick = {
                                 menuExpanded = false
                                 onOpenPrinter()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("立即备份到手机") },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.backupNow()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("从备份恢复") },
+                            onClick = {
+                                menuExpanded = false
+                                restoreJsonLauncher.launch(arrayOf("application/json", "*/*"))
                             }
                         )
                     }
